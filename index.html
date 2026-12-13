@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adana Kültür Pasaportu — Tarihî Yapılar Keşif Rehberi</title>
+    
+    <!-- Google Fonts: Playfair Display & Source Sans 3 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet.js CSS & JS (CARTO Basemaps API + Esri uyumlu) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        parchment: '#F6EFE2',
+                        panel: '#EADBC8',
+                        ink: '#2C2119',
+                        copper: '#8B4513',
+                        terracotta: '#A0522D',
+                        seyhan: '#1E5B70',
+                        gold: '#C59B27',
+                        borderArchive: '#D1BC9E'
+                    },
+                    fontFamily: {
+                        serifHeading: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Source Sans 3"', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Sıcak Tarihî Arşiv / Parşömen Zemini */
+        body {
+            background-color: #F6EFE2;
+            color: #2C2119;
+            font-family: 'Source Sans 3', system-ui, sans-serif;
+            background-image: 
+                radial-gradient(rgba(139, 69, 19, 0.05) 1px, transparent 0),
+                radial-gradient(rgba(44, 33, 25, 0.03) 1px, transparent 0);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+        }
+
+        h1, h2, h3, h4, .font-serifHeading {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Arşiv Kartı Stili */
+        .archive-panel {
+            background-color: #EADBC8;
+            border: 1px solid #C9B293;
+            box-shadow: 0 4px 16px rgba(44, 33, 25, 0.08), inset 0 0 20px rgba(197, 155, 39, 0.05);
+        }
+
+        .archive-card-light {
+            background-color: #F6EFE2;
+            border: 1px solid #D1BC9E;
+        }
+
+        .archive-border-double {
+            border: 4px double #C59B27;
+        }
+
+        /* Leaflet Harita Stilleri (Altlığa göre dinamik filtre) */
+        .leaflet-container {
+            background-color: #E3D3B8;
+            font-family: 'Source Sans 3', sans-serif;
+            z-index: 10;
+        }
+        #adana-map.style-voyager .leaflet-tile-pane {
+            filter: sepia(0.38) hue-rotate(-7deg) saturate(0.92) contrast(0.98) brightness(1.01);
+        }
+        #adana-map.style-positron .leaflet-tile-pane {
+            filter: sepia(0.18) contrast(1.02) brightness(0.99);
+        }
+        #adana-map.style-dark .leaflet-tile-pane {
+            filter: contrast(1.05) saturate(1.05);
+        }
+        #adana-map.style-satellite .leaflet-tile-pane {
+            filter: saturate(1.05) contrast(1.03);
+        }
+
+        /* Leaflet Popup Arşiv Teması */
+        .leaflet-popup-content-wrapper {
+            background: #F6EFE2;
+            color: #2C2119;
+            border: 1.5px solid #C59B27;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(44, 33, 25, 0.25);
+        }
+        .leaflet-popup-tip {
+            background: #F6EFE2;
+            border: 1px solid #C59B27;
+        }
+
+        /* Özel Harita İşaretçileri */
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 14px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        .custom-pin:hover {
+            transform: scale(1.16);
+        }
+        .pin-locked {
+            background: #2C2119;
+            color: #F6EFE2;
+            border: 2.5px solid #EADBC8;
+            box-shadow: 0 4px 12px rgba(44, 33, 25, 0.5);
+        }
+        .pin-sealed {
+            background: linear-gradient(135deg, #E2B942, #9C7610);
+            color: #FFFDF7;
+            border: 2.5px solid #FFFDF7;
+            box-shadow: 0 0 16px rgba(197, 155, 39, 0.85);
+        }
+        .pin-active {
+            transform: scale(1.22);
+            box-shadow: 0 0 0 6px rgba(139, 69, 19, 0.35), 0 6px 16px rgba(44, 33, 25, 0.55);
+        }
+        .pin-dimmed {
+            opacity: 0.32;
+            transform: scale(0.88);
+        }
+
+        /* Mesafe Etiketi (Harita Rota Üzeri) */
+        .route-dist-badge {
+            background: rgba(246, 239, 226, 0.94);
+            border: 1px solid #8B4513;
+            color: #5C3010;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            white-space: nowrap;
+            box-shadow: 0 2px 5px rgba(44, 33, 25, 0.18);
+        }
+
+        /* Çevrimdışı SVG Harita İşaretçileri */
+        .svg-pin-group {
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .svg-pin-group:hover {
+            transform: scale(1.14);
+        }
+
+        /* Before-After Karşılaştırma Kaydırıcısı */
+        .ba-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+            border-radius: 0.75rem;
+            border: 2px solid #C9B293;
+            background: #2C2119;
+        }
+        .ba-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .ba-before {
+            clip-path: inset(0 50% 0 0);
+            z-index: 2;
+        }
+        .ba-after {
+            z-index: 1;
+        }
+        .ba-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            background: #F6EFE2;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.65);
+            z-index: 10;
+            cursor: ew-resize;
+            transform: translateX(-50%);
+        }
+        .ba-knob {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #8B4513;
+            border: 3px solid #F6EFE2;
+            color: #F6EFE2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            transition: transform 0.15s ease;
+        }
+        .ba-knob:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+        }
+
+        /* Tıklanabilir Hotspot Noktaları */
+        .hotspot-dot {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(139, 69, 19, 0.95);
+            border: 2px solid #F6EFE2;
+            color: #F6EFE2;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 15;
+            transform: translate(-50%, -50%);
+            animation: pulseHotspot 2s infinite;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+        .hotspot-dot:hover {
+            background: #C59B27;
+            transform: translate(-50%, -50%) scale(1.12);
+        }
+        @keyframes pulseHotspot {
+            0% { box-shadow: 0 0 0 0 rgba(139, 69, 19, 0.75); }
+            70% { box-shadow: 0 0 0 12px rgba(139, 69, 19, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(139, 69, 19, 0); }
+        }
+
+        /* Mühür Basılma Animasyonu */
+        @keyframes stampSlam {
+            0% { transform: scale(2.6) rotate(-24deg); opacity: 0; }
+            65% { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+        }
+        .stamp-animate {
+            animation: stampSlam 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Konfeti Parçacıkları */
+        .confetti-piece {
+            position: fixed;
+            width: 9px;
+            height: 14px;
+            z-index: 100;
+            pointer-events: none;
+            animation: confettiFall 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Kaydırma Çubuğu */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #EADBC8; }
+        ::-webkit-scrollbar-thumb { background: #B89D7A; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8B4513; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =========================================================
+         ÜST BAR: KAŞİF PASAPORTU (STICKY HEADER)
+    ========================================================== -->
+    <header class="sticky top-0 z-40 bg-[#EADBC8]/95 backdrop-blur-md border-b-2 border-[#C9B293] shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Sol: Başlık -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-copper text-parchment flex items-center justify-center border-2 border-gold shadow-md shrink-0">
+                    <i class="fa-solid fa-compass text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-serifHeading text-base sm:text-lg md:text-xl font-bold tracking-wide text-ink leading-tight">
+                        Adana Kültür Pasaportu
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-[#6B5440] font-semibold tracking-wider uppercase">
+                        Tarihî Yapılar Keşif Rehberi • TÜBİTAK Projesi
+                    </p>
+                </div>
+            </div>
+
+            <!-- Orta: 5 Mühür Yuvası, KP ve Rütbe -->
+            <div class="flex items-center gap-3 sm:gap-4 bg-parchment px-3.5 py-2 rounded-xl border border-[#C9B293] shadow-inner flex-grow sm:flex-grow-0 justify-between sm:justify-center">
+                <div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-ink mb-1">
+                        <span>Keşfedilen:</span>
+                        <span id="hud-count" class="text-copper">0/5</span>
+                    </div>
+                    <div id="hud-stamp-slots" class="flex items-center gap-1.5">
+                        <!-- JS ile 5 mühür yuvası doldurulur -->
+                    </div>
+                </div>
+                <div class="h-8 w-px bg-[#D1BC9E]"></div>
+                <div class="text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-[#6B5440] font-bold">Kültür Puanı</div>
+                    <div id="hud-kp" class="font-serifHeading font-bold text-sm text-gold">0 KP</div>
+                </div>
+                <div class="h-8 w-px bg-[#D1BC9E] hidden sm:block"></div>
+                <div class="text-center hidden sm:block">
+                    <div class="text-[10px] uppercase tracking-wider text-[#6B5440] font-bold">Rütbe</div>
+                    <div id="hud-rank" class="font-bold text-xs px-2 py-0.5 rounded bg-seyhan/15 text-seyhan">Çırak Kaşif</div>
+                </div>
+            </div>
+
+            <!-- Sağ: Aksiyon Butonları -->
+            <div class="flex items-center gap-2">
+                <button onclick="openTimelineModal()" class="px-3 py-2 rounded-lg bg-seyhan hover:bg-[#164556] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="1700 Yıllık Kronoloji">
+                    <i class="fa-solid fa-timeline"></i>
+                    <span class="hidden lg:inline">Tarih Şeridi</span>
+                </button>
+                <button onclick="openPassportModal()" class="px-3 py-2 rounded-lg bg-gold hover:bg-[#A6811C] text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-passport"></i>
+                    <span class="hidden md:inline">Dijital Pasaport</span>
+                    <span class="md:hidden">Pasaport</span>
+                </button>
+                <button onclick="openTubitakModal()" class="px-3 py-2 rounded-lg bg-ink hover:bg-[#433327] text-parchment text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-bookmark"></i>
+                    <span class="hidden md:inline">Kaynakça</span>
+                </button>
+                <button onclick="openResetPopover()" title="İlerlemeyi Sıfırla" class="px-2.5 py-2 rounded-lg border border-[#C9B293] text-[#6B5440] hover:bg-copper hover:text-white hover:border-copper text-xs transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         ANA EKRAN: ÇİFT MODLU HARİTA & 5 DURAK KARTI
+    ========================================================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+        
+        <!-- Karşılama & Rota Özeti -->
+        <div class="archive-panel rounded-2xl p-4 sm:p-5 mb-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <span class="text-2xl text-copper mt-0.5 shrink-0"><i class="fa-solid fa-scroll"></i></span>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="font-serifHeading text-lg sm:text-xl font-bold text-ink">Adana'nın 1700 Yıllık Kültürel Miras Rotası</h2>
+                        <span id="carto-status-pill" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-seyhan/15 text-seyhan border border-seyhan/30">
+                            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span> CARTO API Aktif
+                        </span>
+                    </div>
+                    <p class="text-sm text-[#4D3C2E] mt-0.5">
+                        Haritadaki veya listedeki <strong>5 tarihî yapıyı</strong> açın; <em>Zaman Penceresi</em> ile geçmişi ve bugünü kıyaslayın, <em>Arşiv Dosyası</em>nı inceleyin ve <strong>Kaşif Görevi</strong>ni tamamlayarak balmumu mühürlerinizi toplayın.
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button id="btn-guided-tour" onclick="toggleGuidedTour()" class="px-3.5 py-2 rounded-lg bg-copper hover:bg-[#70360E] text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-play"></i> <span>Rota Turu</span>
+                </button>
+                <button onclick="focusRoute()" class="px-3.5 py-2 rounded-lg border border-seyhan text-seyhan hover:bg-seyhan hover:text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-route"></i> Rotayı Ortala
+                </button>
+                <button onclick="locateUser()" class="px-3 py-2 rounded-lg border border-[#C9B293] bg-parchment text-ink hover:border-copper hover:text-copper text-xs font-bold transition flex items-center gap-1.5" title="Haritada Konumumu Göster">
+                    <i class="fa-solid fa-location-crosshairs"></i> <span class="hidden sm:inline">Konumum</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Harita (7 kolon) + 5 Yapı Kartı (5 kolon) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Sol: Çift Modlu & Çoklu Altlıklı İnteraktif Harita -->
+            <div class="lg:col-span-7 archive-panel rounded-2xl p-3">
+                <!-- Harita Üst Kontrol Çubuğu -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-2.5 mb-2.5 border-b border-[#C9B293]">
+                    <span class="font-serifHeading text-sm font-bold text-ink flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-copper"></i> Adana Keşif Haritası
+                    </span>
+                    
+                    <!-- Harita Modu Değiştirici -->
+                    <div class="inline-flex rounded-lg bg-parchment p-1 border border-[#C9B293] shadow-inner">
+                        <button id="btn-map-carto" onclick="switchMapMode('carto')" class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-copper text-white shadow-sm">
+                            <i class="fa-solid fa-globe mr-1"></i> CARTO Haritası
+                        </button>
+                        <button id="btn-map-svg" onclick="switchMapMode('svg')" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-ink hover:text-copper">
+                            <i class="fa-solid fa-map mr-1"></i> Parşömen (Çevrimdışı)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CARTO Altlık Seçici & Rota Mesafe Çubuğu (Sadece CARTO Modunda) -->
+                <div id="carto-style-bar" class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold text-[#6B5440] mr-0.5">Altlık:</span>
+                        <button onclick="setCartoStyle('voyager')" data-style="voyager" class="basemap-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition bg-ink text-parchment">
+                            Voyager Sepya
+                        </button>
+                        <button onclick="setCartoStyle('positron')" data-style="positron" class="basemap-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition bg-parchment text-ink border border-[#C9B293] hover:border-copper">
+                            Positron Açık
+                        </button>
+                        <button onclick="setCartoStyle('dark')" data-style="dark" class="basemap-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition bg-parchment text-ink border border-[#C9B293] hover:border-copper">
+                            Gece Modu
+                        </button>
+                        <button onclick="setCartoStyle('satellite')" data-style="satellite" class="basemap-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition bg-parchment text-ink border border-[#C9B293] hover:border-copper">
+                            Uydu (Esri)
+                        </button>
+                    </div>
+                    <div id="route-metrics-pill" class="text-[11px] font-bold text-seyhan bg-parchment px-2.5 py-1 rounded-md border border-[#C9B293] flex items-center gap-1.5">
+                        <i class="fa-solid fa-person-walking"></i>
+                        <span id="route-metrics-text">Rota hesaplanıyor...</span>
+                    </div>
+                </div>
+
+                <!-- Otomatik Ağ Uyarısı (Sadece tile hatasında görünür) -->
+                <div id="map-fallback-banner" class="hidden mb-2.5 px-3 py-2 rounded-lg bg-copper/15 border border-copper/40 text-xs text-ink flex items-center justify-between gap-2">
+                    <span><i class="fa-solid fa-triangle-exclamation text-copper mr-1"></i> Harita katmanları ağ kısıtlaması nedeniyle yüklenemedi. Çevrimdışı Parşömen Haritasına geçebilirsiniz.</span>
+                    <button onclick="switchMapMode('svg')" class="shrink-0 px-2.5 py-1 rounded bg-copper text-white font-bold">Parşömen Haritası</button>
+                </div>
+
+                <!-- 1. MOD: LEAFLET CARTO API / ESRI HARİTASI -->
+                <div id="leaflet-wrapper" class="relative w-full h-[420px] sm:h-[490px] rounded-xl overflow-hidden border border-[#C9B293]">
+                    <div id="adana-map" class="w-full h-full style-voyager"></div>
+
+                    <!-- Rehberli Tur Bilgi Kartı (Tur aktifken görünür) -->
+                    <div id="tour-overlay" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-[500] bg-parchment/95 backdrop-blur-md border-2 border-gold rounded-xl p-3 shadow-xl">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-copper text-white">Rota Turu • 1/5</span>
+                            <button onclick="stopGuidedTour()" class="text-xs text-[#6B5440] hover:text-copper font-bold">
+                                <i class="fa-solid fa-xmark"></i> Bitir
+                            </button>
+                        </div>
+                        <h4 id="tour-title" class="font-serifHeading font-bold text-sm text-ink"></h4>
+                        <p id="tour-desc" class="text-xs text-[#4D3C2E] mt-0.5 line-clamp-2"></p>
+                        <div class="flex items-center justify-between gap-2 mt-2.5">
+                            <button onclick="openCurrentTourSite()" class="px-2.5 py-1 rounded-md bg-copper text-white text-[11px] font-bold hover:bg-[#70360E] transition">
+                                Dosyayı Aç
+                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="stepGuidedTour(-1)" class="px-2 py-1 rounded-md bg-[#EADBC8] border border-[#C9B293] text-ink text-[11px] font-bold hover:bg-gold hover:text-white transition">← Önceki</button>
+                                <button onclick="stepGuidedTour(1)" class="px-2 py-1 rounded-md bg-seyhan text-white text-[11px] font-bold hover:bg-[#164556] transition">Sonraki →</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. MOD: %100 ÇEVRİMDIŞI TARİHÎ PARŞÖMEN SVG HARİTASI -->
+                <div id="svg-map-wrapper" class="hidden relative w-full h-[420px] sm:h-[490px] rounded-xl overflow-hidden border-2 border-[#B89D7A] bg-[#EFE3CC]">
+                    <!-- SVG Hover Tooltip -->
+                    <div id="svg-tooltip" class="hidden absolute z-30 pointer-events-none bg-ink/95 text-parchment px-3 py-1.5 rounded-lg text-xs shadow-lg border border-gold"></div>
+                    
+                    <svg viewBox="0 0 800 520" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="parchmentGrad" cx="50%" cy="50%" r="65%">
+                                <stop offset="0%" stop-color="#F8F1E1"/>
+                                <stop offset="100%" stop-color="#DECBA8"/>
+                            </radialGradient>
+                            <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#B89D7A" stroke-width="0.5" stroke-opacity="0.35"/>
+                            </pattern>
+                        </defs>
+                        <!-- Parşömen Zemin ve Koordinat Izgarası -->
+                        <rect width="800" height="520" fill="url(#parchmentGrad)"/>
+                        <rect width="800" height="520" fill="url(#gridPattern)"/>
+                        
+                        <!-- Merkez Park (Yeşil Alan) -->
+                        <path d="M460,40 Q560,70 570,190 Q530,220 475,180 Q445,120 460,40 Z" fill="#C9D6B5" stroke="#8FA376" stroke-width="1.5" opacity="0.8"/>
+                        <text x="515" y="135" fill="#4E613B" font-size="12" font-weight="bold" font-family="Georgia, serif" text-anchor="middle">MERKEZ PARK</text>
+
+                        <!-- Seyhan Nehri (Kuzeyden Güneye Kıvrılarak Akan Nehir) -->
+                        <path d="M585,0 C575,90 615,150 610,240 C605,330 645,420 620,520" fill="none" stroke="#1E5B70" stroke-width="46" stroke-linecap="round" opacity="0.82"/>
+                        <path d="M585,0 C575,90 615,150 610,240 C605,330 645,420 620,520" fill="none" stroke="#4D8FA6" stroke-width="24" stroke-linecap="round" opacity="0.55"/>
+                        <text x="615" y="455" fill="#F6EFE2" font-size="13" font-weight="bold" font-family="Georgia, serif" transform="rotate(-82, 615, 455)" letter-spacing="3">SEYHAN NEHRİ (SARUS)</text>
+
+                        <!-- Yaka ve Semt İsimleri -->
+                        <text x="145" y="95" fill="#7A624B" font-size="16" font-weight="bold" font-family="Georgia, serif" letter-spacing="4" opacity="0.75">SEYHAN YAKASI</text>
+                        <text x="720" y="150" fill="#7A624B" font-size="14" font-weight="bold" font-family="Georgia, serif" letter-spacing="3" text-anchor="middle" opacity="0.75">YÜREĞİR</text>
+                        <text x="720" y="168" fill="#7A624B" font-size="12" font-family="Georgia, serif" text-anchor="middle" opacity="0.75">YAKASI</text>
+                        <text x="270" y="255" fill="#8B7259" font-size="12" font-style="italic" font-family="Georgia, serif">Kuruköprü</text>
+                        <text x="470" y="410" fill="#8B7259" font-size="12" font-style="italic" font-family="Georgia, serif">Tepebağ Tarihî Evleri</text>
+
+                        <!-- Demiryolu Hattı (1886) -->
+                        <path d="M0,135 Q130,130 225,135 Q360,140 560,75" fill="none" stroke="#5C4735" stroke-width="3" stroke-dasharray="6,4" opacity="0.6"/>
+                        <text x="105" y="122" fill="#5C4735" font-size="10" font-style="italic">1886 Demiryolu Hattı</text>
+
+                        <!-- Kesikli Kültür Yürüyüşü Rotası -->
+                        <path d="M625,295 L495,315 L425,355 L380,305 L225,135" fill="none" stroke="#8B4513" stroke-width="3.5" stroke-dasharray="8,6"/>
+
+                        <!-- Pusula Gülü (Sağ Alt) -->
+                        <g transform="translate(725, 445)" opacity="0.85">
+                            <circle cx="0" cy="0" r="32" fill="#F6EFE2" stroke="#8B4513" stroke-width="1.5"/>
+                            <polygon points="0,-28 6,-6 0,0 -6,-6" fill="#8B4513"/>
+                            <polygon points="0,28 6,6 0,0 -6,6" fill="#C9B293"/>
+                            <polygon points="28,0 6,6 0,0 6,-6" fill="#C9B293"/>
+                            <polygon points="-28,0 -6,6 0,0 -6,-6" fill="#C9B293"/>
+                            <text x="0" y="-35" text-anchor="middle" fill="#2C2119" font-size="11" font-weight="bold">K</text>
+                        </g>
+
+                        <!-- Harita Başlık Kartuşu (Sol Alt) -->
+                        <g transform="translate(22, 435)">
+                            <rect width="235" height="62" rx="8" fill="#F6EFE2" stroke="#8B4513" stroke-width="1.5" opacity="0.92"/>
+                            <text x="117" y="25" text-anchor="middle" fill="#2C2119" font-size="13" font-weight="bold" font-family="Georgia, serif">ADANA MİRAS ROTASI</text>
+                            <text x="117" y="45" text-anchor="middle" fill="#6B5440" font-size="11">Çevrimdışı Tarihî Parşömen Haritası</text>
+                        </g>
+
+                        <!-- Dinamik 5 Yapı İşaretçisi (JS ile doldurulur) -->
+                        <g id="svg-pins-layer"></g>
+                    </svg>
+                </div>
+
+                <!-- Alt Açıklama -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1 pt-2.5 text-xs text-[#5E4A39]">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-ink inline-block"></span> Keşfedilmedi</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-gold inline-block"></span> Mühürlendi</span>
+                        <span class="flex items-center gap-1.5"><span class="w-5 border-t-2 border-dashed border-copper inline-block"></span> Kültür Rotası</span>
+                    </div>
+                    <span>Detay için haritadaki duraklara tıklayın</span>
+                </div>
+            </div>
+
+            <!-- Sağ: Dönem Filtresi & 5 Yapı Hızlı Erişim Kartları -->
+            <div class="lg:col-span-5 flex flex-col gap-3">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="font-serifHeading text-base font-bold text-ink">Keşif Durakları (5 Yapı)</h3>
+                    <span class="text-xs text-[#6B5440]">Haritada odaklan veya keşfet</span>
+                </div>
+
+                <!-- Dönem & Durum Filtre Çubuğu -->
+                <div id="era-filter-bar" class="flex flex-wrap items-center gap-1.5 px-0.5">
+                    <button onclick="setEraFilter('all')" data-filter="all" class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-copper text-white shadow-sm">
+                        Tümü (5)
+                    </button>
+                    <button onclick="setEraFilter('roma')" data-filter="roma" class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-[#EADBC8] text-ink border border-[#C9B293] hover:border-copper">
+                        Roma
+                    </button>
+                    <button onclick="setEraFilter('ramazanoglu')" data-filter="ramazanoglu" class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-[#EADBC8] text-ink border border-[#C9B293] hover:border-copper">
+                        Ramazanoğulları
+                    </button>
+                    <button onclick="setEraFilter('osmanli')" data-filter="osmanli" class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-[#EADBC8] text-ink border border-[#C9B293] hover:border-copper">
+                        Osmanlı
+                    </button>
+                    <button onclick="setEraFilter('unsealed')" data-filter="unsealed" class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-[#EADBC8] text-ink border border-[#C9B293] hover:border-copper">
+                        Mühürlenmemiş
+                    </button>
+                </div>
+
+                <div id="site-cards-container" class="flex flex-col gap-3">
+                    <!-- JS ile doldurulacak -->
+                </div>
+
+                <!-- İlerleme Çubuğu Özeti -->
+                <div class="archive-panel rounded-xl p-3.5 mt-1">
+                    <div class="flex items-center justify-between text-xs font-bold text-ink mb-1.5">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-medal text-gold"></i> Pasaport Tamamlama Oranı</span>
+                        <span id="progress-percent" class="text-copper">%0</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-parchment rounded-full overflow-hidden border border-[#C9B293]">
+                        <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-copper via-gold to-[#D9AF38] transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="progress-hint" class="text-[11px] text-[#5E4A39] mt-1.5">İlk mührünüzü kazanmak için herhangi bir tarihî yapıyı seçin.</p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="mt-8 border-t border-[#C9B293] bg-[#EADBC8] py-4 text-center text-xs text-[#5E4A39]">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span><strong>Adana Kültür Pasaportu</strong> — Lise Düzeyi TÜBİTAK Kültürel Miras Araştırma Projesi</span>
+            <span>Altyapı: HTML5 • Tailwind CSS • Leaflet.js • CARTO Basemaps API • Esri • Çevrimdışı SVG</span>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         YAPI DETAY MODALI (3 SEKMELİ)
+    ========================================================== -->
+    <div id="site-modal" onclick="handleBackdropClose(event, 'site-modal')" class="fixed inset-0 z-50 hidden bg-ink/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-parchment w-full max-w-4xl rounded-2xl border-2 border-gold shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+            
+            <!-- Modal Başlık -->
+            <div class="shrink-0 bg-[#EADBC8] px-5 py-4 border-b border-[#C9B293] flex items-center justify-between gap-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="modal-era-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-copper/15 text-copper">Dönem</span>
+                        <span id="modal-status-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-ink/10 text-ink">Keşfedilmedi</span>
+                        <span id="modal-coords-badge" class="text-[11px] font-mono text-[#6B5440] hidden sm:inline"></span>
+                    </div>
+                    <h2 id="modal-title" class="font-serifHeading text-xl sm:text-2xl font-bold text-ink mt-1">Yapı Adı</h2>
+                </div>
+                <button onclick="closeSiteModal()" class="w-9 h-9 rounded-full bg-parchment hover:bg-copper hover:text-white border border-[#C9B293] flex items-center justify-center transition shrink-0" title="Kapat (ESC)">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 3 Sekme -->
+            <div class="shrink-0 flex border-b border-[#C9B293] bg-[#E2D0B7] px-4 pt-2.5 gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden">
+                <button onclick="switchTab('window')" id="tab-btn-window" class="shrink-0 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-clock-rotate-left"></i> 1. Zaman Penceresi
+                </button>
+                <button onclick="switchTab('archive')" id="tab-btn-archive" class="shrink-0 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-folder-open"></i> 2. Arşiv Dosyası
+                </button>
+                <button onclick="switchTab('quest')" id="tab-btn-quest" class="shrink-0 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-award"></i> 3. Kaşif Görevi
+                </button>
+            </div>
+
+            <!-- Modal İçerik -->
+            <div id="site-modal-body" class="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
+                
+                <!-- SEKME 1: ZAMAN PENCERESİ (BEFORE-AFTER SLIDER) -->
+                <div id="tab-window" class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E4A39]">
+                        <span><i class="fa-solid fa-arrows-left-right text-copper mr-1"></i> Ortadaki tutamacı sürükleyerek <strong>Eski</strong> ve <strong>Günümüz</strong> görünümünü kıyaslayın.</span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="setSliderPos(92)" class="px-2 py-0.5 rounded bg-[#EADBC8] border border-[#C9B293] hover:bg-ink hover:text-parchment font-bold transition">Eski</button>
+                            <button onclick="setSliderPos(50)" class="px-2 py-0.5 rounded bg-[#EADBC8] border border-[#C9B293] hover:bg-copper hover:text-white font-bold transition">%50</button>
+                            <button onclick="setSliderPos(8)" class="px-2 py-0.5 rounded bg-[#EADBC8] border border-[#C9B293] hover:bg-seyhan hover:text-white font-bold transition">Günümüz</button>
+                        </div>
+                    </div>
+
+                    <div id="ba-slider" class="ba-container">
+                        <div id="ba-after-layer" class="ba-layer ba-after"></div>
+                        <div id="ba-before-layer" class="ba-layer ba-before"></div>
+                        
+                        <div id="ba-before-label" class="absolute top-3 left-3 z-20 px-2.5 py-1 rounded bg-ink/85 text-parchment text-[11px] sm:text-xs font-bold tracking-wide pointer-events-none max-w-[44%] truncate">
+                            ESKİ ARŞİV GÖRÜNÜMÜ
+                        </div>
+                        <div id="ba-after-label" class="absolute top-3 right-3 z-20 px-2.5 py-1 rounded bg-seyhan/90 text-white text-[11px] sm:text-xs font-bold tracking-wide pointer-events-none max-w-[44%] truncate">
+                            GÜNÜMÜZDE
+                        </div>
+
+                        <div id="ba-handle" class="ba-handle">
+                            <div class="ba-knob"><i class="fa-solid fa-left-right text-sm"></i></div>
+                        </div>
+
+                        <div id="ba-hotspots"></div>
+                    </div>
+
+                    <!-- Aktif Karşılaştırma Fotoğraf Açıklamaları -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div class="bg-[#EADBC8] border-l-4 border-ink rounded-r-lg px-3 py-2 flex items-start justify-between gap-2">
+                            <div>
+                                <div id="ba-before-cap-title" class="font-bold text-ink">Eski Arşiv Görünümü</div>
+                                <p id="ba-before-cap-desc" class="text-[#4D3C2E] mt-0.5 leading-snug"></p>
+                            </div>
+                            <button onclick="openActiveCompareLightbox('before')" title="Tam Ekran İncele" class="shrink-0 w-7 h-7 rounded bg-parchment border border-[#C9B293] text-ink hover:bg-copper hover:text-white transition flex items-center justify-center">
+                                <i class="fa-solid fa-expand text-[11px]"></i>
+                            </button>
+                        </div>
+                        <div class="bg-[#EADBC8] border-l-4 border-seyhan rounded-r-lg px-3 py-2 flex items-start justify-between gap-2">
+                            <div>
+                                <div id="ba-after-cap-title" class="font-bold text-seyhan">Günümüzde</div>
+                                <p id="ba-after-cap-desc" class="text-[#4D3C2E] mt-0.5 leading-snug"></p>
+                            </div>
+                            <button onclick="openActiveCompareLightbox('after')" title="Tam Ekran İncele" class="shrink-0 w-7 h-7 rounded bg-parchment border border-[#C9B293] text-seyhan hover:bg-seyhan hover:text-white transition flex items-center justify-center">
+                                <i class="fa-solid fa-expand text-[11px]"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Çoklu Arşiv Fotoğrafı Seçici (2'den fazla fotoğrafı olan yapılarda görünür) -->
+                    <div id="ba-photo-strip-wrap" class="hidden archive-panel rounded-xl p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold text-ink flex items-center gap-1.5">
+                                <i class="fa-solid fa-images text-copper"></i> Bu Yapının Tüm Arşiv Fotoğrafları (Karşılaştırmak için seçin)
+                            </span>
+                            <span class="text-[11px] text-[#6B5440]">Eski veya Güncel tarafı değiştirir</span>
+                        </div>
+                        <div id="ba-photo-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    </div>
+
+                    <!-- Hotspot Bilgi Kutusu -->
+                    <div id="hotspot-info-box" class="archive-panel rounded-xl p-3.5 text-sm hidden">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 id="hotspot-title" class="font-bold text-copper"></h4>
+                                <p id="hotspot-desc" class="text-[#3E2F23] mt-0.5 text-xs sm:text-sm"></p>
+                            </div>
+                            <button onclick="document.getElementById('hotspot-info-box').classList.add('hidden')" class="text-xs text-[#6B5440] hover:text-ink">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs text-[#6B5440]"><i class="fa-solid fa-circle-info text-seyhan mr-1"></i> Numaralı noktalara tıklayarak mimari detayları inceleyin.</span>
+                        <button onclick="switchTab('archive')" class="px-4 py-2 rounded-lg bg-copper hover:bg-[#70360E] text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                            Arşiv Dosyasına Geç <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SEKME 2: ARŞİV DOSYASI -->
+                <div id="tab-archive" class="hidden space-y-5">
+                    <div class="archive-panel rounded-xl p-4 sm:p-5">
+                        <h3 class="font-serifHeading text-base font-bold text-ink mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-landmark text-copper"></i> Tarihçe ve Mimari Özellikler
+                        </h3>
+                        <p id="archive-summary" class="text-sm leading-relaxed text-[#382A20]"></p>
+                        <div id="archive-specs" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4"></div>
+                    </div>
+
+                    <!-- Geçmiş <-> Günümüz İşlev Karşılaştırması -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-[#EADBC8] border-l-4 border-copper rounded-r-xl p-4 shadow-sm">
+                            <div class="text-xs font-bold uppercase tracking-wider text-copper mb-1">
+                                <i class="fa-solid fa-hourglass-start mr-1"></i> Geçmişteki İşlevi
+                            </div>
+                            <p id="archive-past" class="text-sm text-ink leading-relaxed"></p>
+                        </div>
+                        <div class="bg-[#EADBC8] border-l-4 border-seyhan rounded-r-xl p-4 shadow-sm">
+                            <div class="text-xs font-bold uppercase tracking-wider text-seyhan mb-1">
+                                <i class="fa-solid fa-sun mr-1"></i> Günümüzdeki İşlevi
+                            </div>
+                            <p id="archive-present" class="text-sm text-ink leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- Görsel Arşiv ve Tarihî Kartpostallar -->
+                    <div class="archive-panel rounded-xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <h3 class="font-serifHeading text-base font-bold text-ink flex items-center gap-2">
+                                <i class="fa-solid fa-camera-retro text-copper"></i> Görsel Arşiv ve Tarihî Kartpostallar
+                            </h3>
+                            <span id="archive-gallery-count" class="text-[11px] font-bold px-2 py-0.5 rounded bg-parchment border border-[#C9B293] text-[#6B5440]"></span>
+                        </div>
+                        <div id="archive-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+
+                    <!-- Kronoloji / Tablo -->
+                    <div class="archive-panel rounded-xl p-4 sm:p-5">
+                        <h3 class="font-serifHeading text-base font-bold text-ink mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-timeline text-gold"></i> Kronolojik Süreç ve Onarımlar
+                        </h3>
+                        <div id="archive-timeline" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- TÜBİTAK Araştırma Notu (Varsa) -->
+                    <div id="archive-research-note" class="hidden bg-copper/10 border border-copper/40 rounded-xl p-3.5 text-xs sm:text-sm text-ink"></div>
+
+                    <div class="flex justify-end">
+                        <button onclick="switchTab('quest')" class="px-4 py-2 rounded-lg bg-gold hover:bg-[#A6811C] text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+                            Kaşif Görevine Geç & Mühür Kazan <i class="fa-solid fa-stamp"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SEKME 3: KAŞİF GÖREVİ -->
+                <div id="tab-quest" class="hidden space-y-4">
+                    <div id="quest-container"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         1700 YILLIK ORTAK TARİH ŞERİDİ MODALI
+    ========================================================== -->
+    <div id="timeline-modal" onclick="handleBackdropClose(event, 'timeline-modal')" class="fixed inset-0 z-50 hidden bg-ink/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-parchment w-full max-w-3xl rounded-2xl border-2 border-seyhan shadow-2xl p-5 sm:p-6 my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[#C9B293] pb-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-timeline text-2xl text-seyhan"></i>
+                    <div>
+                        <h2 class="font-serifHeading text-xl font-bold text-ink">Adana 1700 Yıllık Tarih Şeridi</h2>
+                        <p class="text-xs text-[#6B5440]">Roma’dan Cumhuriyet’e 5 yapının kronolojik karşılaştırması</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('timeline-modal')" class="w-8 h-8 rounded-full hover:bg-copper hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="master-timeline-list" class="relative border-l-2 border-gold/70 ml-3 pl-5 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         DİJİTAL PASAPORT & SERTİFİKA MODALI
+    ========================================================== -->
+    <div id="passport-modal" onclick="handleBackdropClose(event, 'passport-modal')" class="fixed inset-0 z-50 hidden bg-ink/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-parchment w-full max-w-2xl rounded-2xl archive-border-double shadow-2xl p-5 sm:p-6 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[#C9B293] pb-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-passport text-2xl text-gold"></i>
+                    <div>
+                        <h2 class="font-serifHeading text-xl font-bold text-ink">Dijital Kültür Pasaportum</h2>
+                        <p class="text-xs text-[#6B5440]">5 tarihî durağın balmumu mühürleri ve indirilebilir sertifikanız</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('passport-modal')" class="w-8 h-8 rounded-full hover:bg-copper hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 5 Mühür Yuvası -->
+            <div id="passport-stamps-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5"></div>
+
+            <!-- Sertifika Üretici -->
+            <div class="archive-panel rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-serifHeading text-sm font-bold text-ink flex items-center gap-2">
+                        <i class="fa-solid fa-certificate text-copper"></i> Adana Kültür Kaşifi Sertifikası (PNG)
+                    </h3>
+                    <button onclick="downloadCertificate(true)" class="text-[11px] font-bold text-seyhan hover:underline">
+                        <i class="fa-solid fa-eye mr-1"></i> Önizleme İndir (Öğretmen Testi)
+                    </button>
+                </div>
+                <p id="cert-status-msg" class="text-xs text-[#4D3C2E]"></p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="explorer-name-input" oninput="saveStudentName(this.value); renderCertificateCanvas(state.completed.length < 5);" placeholder="Öğrenci Adı Soyadı (Örn: Mehmet Ali Yılmaz)" class="flex-grow px-3.5 py-2 rounded-lg bg-parchment border border-[#C9B293] text-sm focus:outline-none focus:border-copper">
+                    <button id="btn-download-cert" onclick="downloadCertificate(false)" class="px-4 py-2 rounded-lg bg-copper hover:bg-[#70360E] text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Sertifikayı İndir
+                    </button>
+                </div>
+                <!-- Canlı Sertifika Önizlemesi -->
+                <div class="pt-2">
+                    <div class="text-[11px] font-bold text-[#6B5440] mb-1.5 flex items-center justify-between">
+                        <span>Canlı Sertifika Önizlemesi</span>
+                        <span class="text-[10px] italic">1200 × 800 px yüksek çözünürlük PNG</span>
+                    </div>
+                    <canvas id="cert-canvas" width="1200" height="800" class="w-full rounded-lg border border-[#C9B293] shadow-sm bg-parchment"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         KAYNAKÇA & TÜBİTAK METODOLOJİ MODALI
+    ========================================================== -->
+    <div id="tubitak-modal" onclick="handleBackdropClose(event, 'tubitak-modal')" class="fixed inset-0 z-50 hidden bg-ink/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-parchment w-full max-w-3xl rounded-2xl border-2 border-ink shadow-2xl p-5 sm:p-6 my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[#C9B293] pb-3 mb-4">
+                <div>
+                    <h2 class="font-serifHeading text-xl font-bold text-ink">Kaynakça ve TÜBİTAK Metodolojisi</h2>
+                    <p class="text-xs text-[#6B5440]">Bilimsel doğrulama kontrol listesi, harita altyapısı ve resmî arşivler</p>
+                </div>
+                <button onclick="closeModal('tubitak-modal')" class="w-8 h-8 rounded-full hover:bg-copper hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-[#382A20]">
+                <!-- TÜBİTAK Doğrulama Kontrol Listesi -->
+                <div class="archive-panel rounded-xl p-4">
+                    <h3 class="font-bold text-copper mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check"></i> TÜBİTAK Bilimsel Doğrulama Kontrol Listesi
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                        <li><strong>Adana Büyük Saat:</strong> 1925 Alman yapımı saat mekanizması, 1998 ve 2013 onarım tarihleri ile <em>233</em> numaralı kültür varlığı envanter kaydı teslim öncesinde resmî kurum kayıtlarından teyit edilmelidir (Sözlü tarih: 2018 Mustafa Demirbağ röportajı).</li>
+                        <li><strong>Adana Yağ Camii:</strong> Araştırma dosyasında geçen 1552 ve 1558 tarihleri ile <em>235</em> numaralı envanter kaydı, ilgili kitabe ve resmî kültür varlığı envanterinden doğrulanmalıdır.</li>
+                    </ul>
+                </div>
+
+                <!-- Coğrafi Bilgi ve Harita Altyapısı -->
+                <div class="archive-panel rounded-xl p-4">
+                    <h3 class="font-bold text-seyhan mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group"></i> Coğrafi Harita ve Dijital Altyapı
+                    </h3>
+                    <p class="text-xs sm:text-sm leading-relaxed">
+                        Uygulama, <strong>Leaflet.js</strong> üzerinde resmî <strong>CARTO Basemaps API</strong> (Voyager, Positron, Dark Matter) ve <strong>Esri World Imagery</strong> uydu katmanlarını kullanır. İnternet erişiminin kesilmesi durumunda <strong>%100 çevrimdışı Tarihî Parşömen SVG Haritası</strong> ile kesintisiz fuar sunumu sağlar. Yapılar arası yürüyüş mesafeleri gerçek GPS koordinatları üzerinden Haversine formülü ile hesaplanmaktadır.
+                    </p>
+                </div>
+
+                <!-- Resmî ve Akademik Kaynaklar -->
+                <div class="archive-panel rounded-xl p-4">
+                    <h3 class="font-bold text-ink mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-book"></i> Yararlanılan Resmî ve Akademik Kaynaklar
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                        <li><strong>T.C. Kültür ve Turizm Bakanlığı — Türkiye Kültür Portalı:</strong> Taşköprü, Ramazanoğlu Konağı ve Adana tarihî yapıları mimari verileri.</li>
+                        <li><strong>Adana İl Kültür ve Turizm Müdürlüğü:</strong> Taşköprü Mimar Auxentius kitabesi, 2006–2007 restorasyon süreci ve Ramazanoğlu Konağı (1495) kayıtları.</li>
+                        <li><strong>İstanbul Üniversitesi Nadir Eserler Kütüphanesi:</strong> II. Abdülhamid Han Fotoğraf Albümleri Arşivi (No: 90567 — <em>Adana Brücke über den Sehûn</em>).</li>
+                        <li><strong>Akademik Yayınlar:</strong> Gözde Ramazanoğlu, <em>"Adana'da Roma Dönemi Köprüsü: Taşköprü"</em> (DergiPark, 2009); KÜRE Ansiklopedi.</li>
+                        <li><strong>Arşiv ve Kurum Kayıtları:</strong> SALT Araştırma arşivi, 1899 Oppenheim fotoğrafı, Çukurova Üniversitesi Arşivleri, Piri Paşa Vakfiyesi ve sözlü tarih görüşmeleri (Mustafa Demirbağ, Leon Erarslan, Erol Aksungur).</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sıfırlama Onay Modalı -->
+    <div id="reset-modal" onclick="handleBackdropClose(event, 'reset-modal')" class="fixed inset-0 z-50 hidden bg-ink/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-parchment max-w-md w-full rounded-2xl border-2 border-copper p-5 shadow-2xl space-y-4">
+            <h3 class="font-serifHeading text-lg font-bold text-copper flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left"></i> İlerlemeyi Sıfırla
+            </h3>
+            <p class="text-sm text-ink">Tüm kazanılan mühürler ve Kültür Puanları sıfırlanacak. Fuar standında yeni bir öğrenci için başlatmak istiyor musunuz?</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-lg bg-[#EADBC8] text-ink text-xs font-bold">Vazgeç</button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-lg bg-copper text-white text-xs font-bold">Evet, Sıfırla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tam Ekran Arşiv Fotoğrafı Görüntüleyici (Lightbox) -->
+    <div id="lightbox-modal" onclick="handleBackdropClose(event, 'lightbox-modal')" class="fixed inset-0 z-[60] hidden bg-ink/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+        <div class="relative w-full max-w-4xl bg-[#1E1712] border-2 border-gold rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+            <div class="shrink-0 flex items-center justify-between px-4 py-3 bg-[#2C2119] border-b border-gold/40 text-parchment">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="lightbox-tag" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gold text-ink shrink-0">ARŞİV</span>
+                    <h4 id="lightbox-title" class="font-serifHeading font-bold text-sm sm:text-base truncate"></h4>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="lightbox-counter" class="text-xs text-[#D1BC9E] font-mono">1/1</span>
+                    <button onclick="closeModal('lightbox-modal')" class="w-8 h-8 rounded-full bg-parchment/10 hover:bg-copper text-parchment flex items-center justify-center transition" title="Kapat (ESC)">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="relative bg-[#140F0B] flex items-center justify-center p-2 sm:p-4 flex-1 min-h-0 max-h-[68vh] overflow-hidden">
+                <button onclick="stepLightbox(-1)" class="absolute left-3 z-10 w-10 h-10 rounded-full bg-ink/80 hover:bg-copper text-parchment border border-gold/50 flex items-center justify-center transition" title="Önceki Fotoğraf">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <img id="lightbox-img" src="" alt="" class="max-h-[64vh] max-w-full object-contain rounded-lg shadow-lg">
+                <button onclick="stepLightbox(1)" class="absolute right-3 z-10 w-10 h-10 rounded-full bg-ink/80 hover:bg-copper text-parchment border border-gold/50 flex items-center justify-center transition" title="Sonraki Fotoğraf">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="shrink-0 px-5 py-3.5 bg-[#2C2119] border-t border-gold/30 text-parchment">
+                <p id="lightbox-caption" class="text-xs sm:text-sm text-[#EADBC8] leading-relaxed"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Mesajı (Toast) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden bg-ink text-parchment px-4 py-3 rounded-xl shadow-xl border border-gold text-xs sm:text-sm font-semibold flex items-center gap-2.5 max-w-md">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-gold text-lg shrink-0"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT: CARTO API YAPILANDIRMASI, VERİLER VE ETKİLEŞİMLER
+    ========================================================== -->
+    <script>
+        /* -------------------------------------------------------
+           0. CARTO BASEMAPS API YAPILANDIRMASI
+           CARTO Basemaps API anahtarı tüm CARTO harita katmanlarına
+           `?key=...` parametresi ile güvenli biçimde eklenir.
+        -------------------------------------------------------- */
+        const CARTO_API_KEY = 'cb1_5o4v_1_ae1839785a184ed6af31bfc4';
+
+        const BASEMAP_LAYERS = {
+            voyager: {
+                name: 'CARTO Voyager (Sepya)',
+                url: `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> katkıcıları &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20,
+                cssClass: 'style-voyager'
+            },
+            positron: {
+                name: 'CARTO Positron (Açık)',
+                url: `https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> katkıcıları &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20,
+                cssClass: 'style-positron'
+            },
+            dark: {
+                name: 'CARTO Dark Matter (Gece)',
+                url: `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> katkıcıları &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20,
+                cssClass: 'style-dark'
+            },
+            satellite: {
+                name: 'Esri Uydu Görünümü',
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                attribution: 'Uydu Görüntüsü &copy; Esri, Maxar, Earthstar Geographics',
+                subdomains: '',
+                maxZoom: 19,
+                cssClass: 'style-satellite'
+            }
+        };
+
+        const ESRI_FALLBACK_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+
+        /* -------------------------------------------------------
+           1. ÖZEL MİMARİ SVG İLLÜSTRASYONLAR (ESKİ & YENİ)
+           Not: Gerçek fotoğrafları eklemek için aşağıdaki sitesData
+           içindeki `beforeImg` / `afterImg` alanlarına dosya yolunu
+           (örn. 'img/gar-eski.webp') yazmanız yeterlidir.
+        -------------------------------------------------------- */
+        const svgArtwork = {
+            gar: {
+                before: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="sepiaVignette1" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="transparent"/><stop offset="100%" stop-color="rgba(44,33,25,0.35)"/></radialGradient>
+                    </defs>
+                    <rect width="800" height="450" fill="#D9C9AE"/>
+                    <rect y="310" width="800" height="140" fill="#B5A184"/>
+                    <line x1="0" y1="312" x2="800" y2="312" stroke="#8C775D" stroke-width="2"/>
+                    <rect x="90" y="130" width="160" height="185" fill="#C4B193" stroke="#5C4A38" stroke-width="3"/>
+                    <polygon points="75,130 170,76 265,130" fill="#7D6852" stroke="#4A3A2B" stroke-width="3"/>
+                    <rect x="250" y="195" width="300" height="120" fill="#CEBC9E" stroke="#5C4A38" stroke-width="3"/>
+                    <path d="M285,315 L285,245 Q325,205 365,245 L365,315 Z" fill="#5C4A38"/>
+                    <path d="M435,315 L435,245 Q475,205 515,245 L515,315 Z" fill="#5C4A38"/>
+                    <rect x="550" y="130" width="160" height="185" fill="#C4B193" stroke="#5C4A38" stroke-width="3"/>
+                    <polygon points="535,130 630,76 725,130" fill="#7D6852" stroke="#4A3A2B" stroke-width="3"/>
+                    <g fill="#4A3A2B">
+                        <rect x="120" y="165" width="24" height="42" rx="10"/><rect x="160" y="165" width="24" height="42" rx="10"/><rect x="200" y="165" width="24" height="42" rx="10"/>
+                        <rect x="580" y="165" width="24" height="42" rx="10"/><rect x="620" y="165" width="24" height="42" rx="10"/><rect x="660" y="165" width="24" height="42" rx="10"/>
+                    </g>
+                    <g stroke="#3E2F23" stroke-width="3" fill="#5C4A38">
+                        <rect x="220" y="330" width="60" height="26" rx="6"/>
+                        <circle cx="235" cy="365" r="14" fill="none"/><circle cx="268" cy="365" r="14" fill="none"/>
+                        <rect x="490" y="335" width="65" height="26" rx="6"/>
+                        <circle cx="505" cy="370" r="14" fill="none"/><circle cx="540" cy="370" r="14" fill="none"/>
+                    </g>
+                    <rect width="800" height="450" fill="url(#sepiaVignette1)"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#3E2F23" font-family="Georgia, serif" font-size="16" font-style="italic">Eski Adana Garı — Erken Dönem ve Gar Meydanındaki Faytonlar</text>
+                </svg>`,
+                after: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <defs><linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0E1D30"/><stop offset="100%" stop-color="#24476E"/></linearGradient></defs>
+                    <rect width="800" height="450" fill="url(#nightSky)"/>
+                    <g fill="#FFF7CC" opacity="0.5"><circle cx="110" cy="45" r="1.5"/><circle cx="310" cy="60" r="1.8"/><circle cx="490" cy="40" r="1.5"/><circle cx="690" cy="55" r="1.6"/></g>
+                    <rect y="310" width="800" height="140" fill="#36302D"/>
+                    <rect x="90" y="130" width="160" height="185" fill="#E8B954" stroke="#9A6B1C" stroke-width="3"/>
+                    <polygon points="75,130 170,76 265,130" fill="#3B2A22" stroke="#1E1612" stroke-width="3"/>
+                    <rect x="250" y="195" width="300" height="120" fill="#F2C864" stroke="#9A6B1C" stroke-width="3"/>
+                    <path d="M285,315 L285,245 Q325,205 365,245 L365,315 Z" fill="#FFF2B2"/>
+                    <path d="M435,315 L435,245 Q475,205 515,245 L515,315 Z" fill="#FFF2B2"/>
+                    <rect x="550" y="130" width="160" height="185" fill="#E8B954" stroke="#9A6B1C" stroke-width="3"/>
+                    <polygon points="535,130 630,76 725,130" fill="#3B2A22" stroke="#1E1612" stroke-width="3"/>
+                    <circle cx="170" cy="54" r="18" fill="none" stroke="#E63946" stroke-width="4"/>
+                    <text x="170" y="59" text-anchor="middle" fill="#60A5FA" font-size="11" font-weight="bold">TCDD</text>
+                    <g fill="#FFF7CC">
+                        <rect x="120" y="165" width="24" height="42" rx="4"/><rect x="160" y="165" width="24" height="42" rx="4"/><rect x="200" y="165" width="24" height="42" rx="4"/>
+                        <rect x="580" y="165" width="24" height="42" rx="4"/><rect x="620" y="165" width="24" height="42" rx="4"/><rect x="660" y="165" width="24" height="42" rx="4"/>
+                    </g>
+                    <text x="400" y="425" text-anchor="middle" fill="#F6EFE2" font-family="sans-serif" font-size="15">Günümüzde Adana Garı — Gece Işıklandırmalı Tarihî Cephe</text>
+                </svg>`
+            },
+            taskopru: {
+                before: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#DFD1B8"/>
+                    <rect y="295" width="800" height="155" fill="#9E907B"/>
+                    <g stroke="#B8AA95" stroke-width="2" opacity="0.6">
+                        <line x1="60" y1="335" x2="210" y2="335"/><line x1="340" y1="360" x2="520" y2="360"/><line x1="580" y1="340" x2="740" y2="340"/>
+                    </g>
+                    <rect x="315" y="155" width="170" height="50" fill="#8C7A63" stroke="#4A3A2B" stroke-width="3"/>
+                    <polygon points="305,155 400,130 495,155" fill="#6B5A47"/>
+                    <g fill="#DFD1B8"><rect x="330" y="170" width="16" height="22"/><rect x="358" y="170" width="16" height="22"/><rect x="386" y="170" width="16" height="22"/><rect x="414" y="170" width="16" height="22"/><rect x="442" y="170" width="16" height="22"/></g>
+                    <path d="M0,205 L800,205 L800,305 L750,305 A45,55 0 0,0 660,305 L620,305 A45,55 0 0,0 530,305 L490,305 A45,55 0 0,0 400,305 L360,305 A45,55 0 0,0 270,305 L230,305 A45,55 0 0,0 140,305 L100,305 A45,55 0 0,0 10,305 L0,305 Z" fill="#B5A38A" stroke="#5C4A38" stroke-width="3"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#3E2F23" font-family="Georgia, serif" font-size="16" font-style="italic">19. yy Sonu — Köprü Ortasındaki 28 Pencereli Kapalı Çarşı &amp; Gümrük</text>
+                </svg>`,
+                after: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <defs><linearGradient id="daySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#BAE6FD"/></linearGradient></defs>
+                    <rect width="800" height="450" fill="url(#daySky)"/>
+                    <g fill="#E7DFD3" stroke="#94A3B8" stroke-width="1.5">
+                        <path d="M210,205 Q260,125 310,205 Z"/>
+                        <rect x="175" y="95" width="8" height="110"/><rect x="195" y="105" width="8" height="100"/>
+                        <rect x="315" y="105" width="8" height="100"/><rect x="335" y="95" width="8" height="110"/>
+                    </g>
+                    <rect y="295" width="800" height="155" fill="#1E5B70"/>
+                    <g stroke="#64A6BD" stroke-width="2" opacity="0.55">
+                        <line x1="70" y1="335" x2="220" y2="335"/><line x1="330" y1="365" x2="510" y2="365"/><line x1="590" y1="340" x2="730" y2="340"/>
+                    </g>
+                    <path d="M0,205 L800,205 L800,305 L750,305 A45,55 0 0,0 660,305 L620,305 A45,55 0 0,0 530,305 L490,305 A45,55 0 0,0 400,305 L360,305 A45,55 0 0,0 270,305 L230,305 A45,55 0 0,0 140,305 L100,305 A45,55 0 0,0 10,305 L0,305 Z" fill="#E6C99E" stroke="#A6885E" stroke-width="3"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="15">Günümüzde Taşköprü — Yaya Köprüsü &amp; Sabancı Merkez Camii</text>
+                </svg>`
+            },
+            buyuksaat: {
+                before: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#D5C7B2"/>
+                    <rect y="340" width="800" height="110" fill="#A69680"/>
+                    <rect x="60" y="290" width="220" height="65" fill="#B5A48B" stroke="#5C4A38" stroke-width="2"/>
+                    <rect x="510" y="295" width="230" height="60" fill="#B5A48B" stroke="#5C4A38" stroke-width="2"/>
+                    <rect x="345" y="75" width="110" height="285" fill="#9E8D75" stroke="#4A3A2B" stroke-width="3"/>
+                    <polygon points="335,75 400,45 465,75" fill="#6E5D4B"/>
+                    <circle cx="400" cy="115" r="28" fill="#EFE5D1" stroke="#4A3A2B" stroke-width="3"/>
+                    <line x1="400" y1="115" x2="400" y2="96" stroke="#2C2119" stroke-width="3"/>
+                    <line x1="400" y1="115" x2="416" y2="115" stroke="#2C2119" stroke-width="2.5"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#3E2F23" font-family="Georgia, serif" font-size="16" font-style="italic">Eski Büyük Saat — Tarihî Çarşı Dokusu İçinde (1882)</text>
+                </svg>`,
+                after: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#93C5FD"/>
+                    <rect y="345" width="800" height="105" fill="#64748B"/>
+                    <rect x="40" y="250" width="180" height="105" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+                    <rect x="570" y="240" width="190" height="115" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/>
+                    <rect x="345" y="75" width="110" height="285" fill="#D4A359" stroke="#8C6226" stroke-width="3"/>
+                    <rect x="345" y="295" width="110" height="65" fill="#E6D5B8" stroke="#8C6226" stroke-width="2"/>
+                    <rect x="340" y="65" width="120" height="15" fill="#E6D5B8" stroke="#8C6226" stroke-width="2"/>
+                    <circle cx="400" cy="115" r="28" fill="#FFFFFF" stroke="#2C2119" stroke-width="3"/>
+                    <line x1="400" y1="115" x2="400" y2="96" stroke="#2C2119" stroke-width="3"/>
+                    <line x1="400" y1="115" x2="418" y2="122" stroke="#2C2119" stroke-width="2.5"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="15">Günümüzde Büyük Saat — 32 Metrelik Tuğla Gövde ve Kent Çevresi</text>
+                </svg>`
+            },
+            yagcamii: {
+                before: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#D6C8B4"/>
+                    <rect y="315" width="800" height="135" fill="#A89882"/>
+                    <rect x="130" y="185" width="210" height="135" fill="#B8A78E" stroke="#5C4A38" stroke-width="3"/>
+                    <rect x="460" y="140" width="150" height="180" fill="#A6957C" stroke="#4A3A2B" stroke-width="3"/>
+                    <path d="M505,320 L505,220 Q535,180 565,220 L565,320 Z" fill="#4A3A2B"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#3E2F23" font-family="Georgia, serif" font-size="16" font-style="italic">Eski Yağ Camii — Tarihî Sokak Dokusu ve Giriş</text>
+                </svg>`,
+                after: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#38BDF8"/>
+                    <rect y="325" width="800" height="125" fill="#E5D8C1"/>
+                    <rect x="80" y="180" width="180" height="150" fill="#EDE0C8" stroke="#A89476" stroke-width="3"/>
+                    <path d="M110,180 Q170,130 230,180 Z" fill="#B45309"/>
+                    <rect x="415" y="85" width="26" height="245" fill="#E6D5B8" stroke="#9C8768" stroke-width="2"/>
+                    <polygon points="413,85 428,35 443,85" fill="#64748B"/>
+                    <rect x="455" y="215" width="270" height="115" fill="#EDE0C8" stroke="#A89476" stroke-width="3"/>
+                    <path d="M475,330 L475,255 Q505,230 535,255 L535,330 Z" fill="#574638"/>
+                    <path d="M555,330 L555,255 Q585,230 615,255 L615,330 Z" fill="#574638"/>
+                    <path d="M635,330 L635,255 Q665,230 695,255 L695,330 Z" fill="#574638"/>
+                    <text x="400" y="425" text-anchor="middle" fill="#2C2119" font-family="sans-serif" font-size="15">Günümüzde Yağ Camii — Revaklı Avlu ve 1525 Tarihli Minare</text>
+                </svg>`
+            },
+            ramazanoglu: {
+                before: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#DCD0BC"/>
+                    <rect y="330" width="800" height="120" fill="#9E8E78"/>
+                    <rect x="200" y="110" width="380" height="225" fill="#B09F86" stroke="#4A3A2B" stroke-width="3"/>
+                    <polygon points="180,110 390,55 600,110" fill="#705E4C"/>
+                    <rect x="200" y="230" width="380" height="105" fill="#96856D" stroke="#4A3A2B" stroke-width="2"/>
+                    <path d="M110,335 L110,235 Q155,195 200,235 L200,335 Z" fill="#4A3A2B"/>
+                    <g fill="#4A3A2B"><rect x="260" y="145" width="36" height="55"/><rect x="370" y="145" width="36" height="55"/><rect x="480" y="145" width="36" height="55"/></g>
+                    <text x="400" y="425" text-anchor="middle" fill="#3E2F23" font-family="Georgia, serif" font-size="16" font-style="italic">Eski Ramazanoğlu Konağı — Tarihî Sokak ve Yıpranmış Taş Cephe</text>
+                </svg>`,
+                after: `<svg viewBox="0 0 800 450" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#7DD3FC"/>
+                    <rect y="330" width="800" height="120" fill="#84A98C"/>
+                    <rect x="200" y="110" width="380" height="120" fill="#D49A6A" stroke="#8C5830" stroke-width="3"/>
+                    <rect x="200" y="230" width="380" height="105" fill="#E6D5B8" stroke="#9C8768" stroke-width="3"/>
+                    <polygon points="180,110 390,55 600,110" fill="#B45309"/>
+                    <g fill="#4A3A2B" stroke="#F6EFE2" stroke-width="2"><rect x="255" y="135" width="34" height="55"/><rect x="335" y="135" width="34" height="55"/><rect x="415" y="135" width="34" height="55"/><rect x="495" y="135" width="34" height="55"/></g>
+                    <text x="400" y="425" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="15">Günümüzde ÇÜ Kültür Merkezi &amp; Selamlık Sofra Mirası Evi</text>
+                </svg>`
+            }
+        };
+
+        /* -------------------------------------------------------
+           2. 5 ADANA TARİHÎ YAPISI VERİTABANI
+        -------------------------------------------------------- */
+        const sitesData = [
+            {
+                id: 'gar',
+                num: 1,
+                name: 'Adana Garı',
+                subtitle: "Osmanlı'dan Günümüze Demiryolu Mirası",
+                era: '1886 • Osmanlı',
+                eraKey: 'osmanli',
+                sortYear: 1886,
+                coords: [37.0044, 35.3175],
+                svgPos: { x: 225, y: 135 },
+                icon: 'fa-train',
+                thumbImg: 'img/gar-gunumuz.jpg',
+                beforeImg: 'img/gar-eski.jpg',
+                afterImg: 'img/gar-gunumuz.jpg',
+                beforeFit: 'cover',
+                afterFit: 'cover',
+                gallery: [
+                    {
+                        src: 'img/gar-eski.jpg',
+                        side: 'before',
+                        tag: 'ESKİ ARŞİV GÖRÜNÜMÜ',
+                        title: 'Eski Adana Garı — Tarihî Görünüm',
+                        caption: 'Eski Adana Garı — erken dönem tarihî görünümü ve gar meydanındaki faytonlar.'
+                    },
+                    {
+                        src: 'img/gar-kartpostal.jpg',
+                        side: 'before',
+                        tag: 'TARİHÎ KARTPOSTAL',
+                        title: 'Eski Adana Garı — Kartpostal',
+                        caption: 'ADANA – Nouvelle Gare (Salut au drapeau) tarihî kartpostal görünümü.'
+                    },
+                    {
+                        src: 'img/gar-gunumuz.jpg',
+                        side: 'after',
+                        tag: 'GÜNÜMÜZDE',
+                        title: 'Günümüzde Adana Garı — Yeni Hali',
+                        caption: 'Adana Garı’nın günümüzdeki görünümü ve gece ışıklandırması altındaki tarihî cephesi.'
+                    }
+                ],
+                summary: "Osmanlı döneminde 1886 yılında Mersin–Tarsus–Adana demiryolu hattının açılmasıyla kentin ekonomik ve sosyal dönüşümünde kilit rol oynayan Adana Garı, yalnızca bir ulaşım noktası değil, Çukurova'nın ticari hafızasını taşıyan anıtsal bir yapıdır.",
+                specs: [
+                    { label: 'Hat Açılışı', value: '1886 (Mersin–Tarsus–Adana)' },
+                    { label: 'Mimari Kimlik', value: 'İki kuleli kemerli tarihî cephe' },
+                    { label: 'Güncel Durum', value: 'Aktif Demiryolu İstasyonu' }
+                ],
+                pastFunc: "Bölge ekonomisinin lokomotifi olan pamuk ve tarım ürünlerinin taşınmasında başrol oynamış; buharlı trenler ve gar meydanındaki faytonlarla şehirler arası ulaşımı canlandırmıştır.",
+                presentFunc: "Modern tren sistemlerine uyum sağlayarak günümüzde hâlâ aktif demiryolu ulaşımı sunmakta; gece ışıklandırmalı tarihî cephesiyle kentin kültürel mirasını yaşatmaktadır.",
+                timeline: [
+                    { year: '1886', text: 'Mersin–Tarsus–Adana demiryolu hattının açılması.' },
+                    { year: '20. yy Başı', text: 'Buharlı trenler ve gar meydanında faytonlu ulaşım dönemi.' },
+                    { year: 'Günümüz', text: 'Modern demiryolu işletmeciliği ve gece ışıklandırmalı tarihî bina.' }
+                ],
+                researchNote: null,
+                hotspots: [
+                    { x: 28, y: 78, title: 'Fayton Meydanı', desc: 'Erken dönem arşiv fotoğraflarında tren yolcularını kente taşıyan faytonlar gar meydanının en karakteristik görüntüsüydü.' },
+                    { x: 50, y: 55, title: 'Tarihî Kemerli Cephe', desc: 'İki yandaki kuleleri birleştiren kemerli giriş holü, günümüzde gece aydınlatmasıyla öne çıkmaktadır.' }
+                ],
+                questType: 'match',
+                questTitle: 'Görev: 1886 Ticaret Hattı',
+                questDesc: 'Adana Garı’na ait 4 temel kavramı doğru açıklamalarıyla eşleştirin.',
+                questHint: 'İpucu: Arşiv Dosyası sekmesinde 1886 Mersin–Tarsus–Adana hattı, pamuk taşımacılığı ve gar meydanındaki faytonlara dikkat edin.',
+                questData: [
+                    { left: '1886 Hattı', right: 'Mersin–Tarsus–Adana demiryolu hattının açılması' },
+                    { left: 'Geçmiş Ekonomik Rol', right: 'Pamuk ve tarım ürünleri taşımacılığı' },
+                    { left: 'Erken Dönem Meydanı', right: 'Faytonlar ve buharlı trenler' },
+                    { left: 'Günümüz İşlevi', right: 'Aktif modern demiryolu ve tarihî miras' }
+                ]
+            },
+            {
+                id: 'taskopru',
+                num: 2,
+                name: 'Adana Taşköprü',
+                subtitle: 'Seyhan Nehri Üzerindeki 1700 Yıllık Geçit',
+                era: 'MS 2. yy / 384 • Roma',
+                eraKey: 'roma',
+                sortYear: 384,
+                coords: [36.9862, 35.3350],
+                svgPos: { x: 625, y: 295 },
+                icon: 'fa-bridge-water',
+                thumbImg: 'img/taskopru-gunumuz.jpg',
+                beforeImg: 'img/taskopru-osmanli-kartpostal.jpg',
+                afterImg: 'img/taskopru-gunumuz.jpg',
+                beforeFit: 'cover',
+                afterFit: 'cover',
+                gallery: [
+                    {
+                        src: 'img/taskopru-osmanli-kartpostal.jpg',
+                        side: 'before',
+                        tag: 'OSMANLI KARTPOSTALI',
+                        title: 'Osmanlı Dönemi Kartpostalı',
+                        caption: "'ADANA / Pont antique' ve Osmanlıca 'Adana: Seyhan Köprüsü' ibareli tarihî arşiv kartpostalı."
+                    },
+                    {
+                        src: 'img/taskopru-19yy.jpg',
+                        side: 'before',
+                        tag: '19. YY SONU – 20. YY BAŞI',
+                        title: '19. Yüzyıl Sonu – 20. Yüzyıl Başı (II. Abdülhamid Albümü)',
+                        caption: "İstanbul Üniversitesi Nadir Eserler Kütüphanesi Arşivi: 'Adana – Brücke über den Sehûn' ibareli bu karede, köprünün ortasındaki eski iki katlı kâgir yapı (çarşı/gümrük noktası) ve nehir kıyısındaki ahşap iskele dikkat çekmektedir."
+                    },
+                    {
+                        src: 'img/taskopru-kapali-carsi.jpg',
+                        side: 'before',
+                        tag: 'KAPALI ÇARŞI & GÜMRÜK',
+                        title: 'Köprü Üzerindeki Kapalı Çarşı',
+                        caption: "'Le Pont d'Adana' arşiv fotoğrafında köprü ortasında yer alan iki katlı tarihî çarşı/gümrük yapısı açıkça görülmektedir."
+                    },
+                    {
+                        src: 'img/taskopru-20yy-orta.jpg',
+                        side: 'before',
+                        tag: '20. YY ORTALARI',
+                        title: '20. Yüzyıl Ortaları (Cumhuriyet Dönemi)',
+                        caption: 'Köprünün hem motorlu araçlar hem de at arabaları ve yayalar tarafından yoğun biçimde kullanıldığı dönem. Nehir yatağının henüz modern baraj ve kıyı ıslah projeleriyle daraltılmadığı görülmektedir.'
+                    },
+                    {
+                        src: 'img/taskopru-cumhuriyet-kartpostal.jpg',
+                        side: 'before',
+                        tag: 'CUMHURİYET KARTPOSTALI',
+                        title: 'Cumhuriyet Dönemi Kartpostalı',
+                        caption: '20. yüzyıl ortalarında faytonlar, yayalar ve motorlu araçlarla birlikte Taşköprü’nün renkli kartpostal görünümü.'
+                    },
+                    {
+                        src: 'img/taskopru-1949-trafik.jpg',
+                        side: 'before',
+                        tag: '1949 SONRASI TRAFİK',
+                        title: '1949 Sonrası Motorlu Trafik Dönemi',
+                        caption: 'Tabliyesi asfaltlandıktan sonra otobüs, otomobil ve yayaların yoğun olarak kullandığı dönemden bir görünüm.'
+                    },
+                    {
+                        src: 'img/taskopru-gunumuz.jpg',
+                        side: 'after',
+                        tag: 'GÜNÜMÜZDE',
+                        title: 'Günümüzdeki Hali — Modern Adana ve Yaya Köprüsü',
+                        caption: '2006–2007 yıllarındaki kapsamlı restorasyonun ardından motorlu taşıt trafiğine tamamen kapatılan Taşköprü, günümüzde yalnızca yayalara ve bisikletlilere hizmet vermektedir. Arka planda 1998 yılında ibadete açılan altı minareli Sabancı Merkez Camii ve Seyhan Nehri’nin düzenlenmiş kıyıları görülmektedir.'
+                    },
+                    {
+                        src: 'img/taskopru-restorasyon-kemer.jpg',
+                        side: 'after',
+                        tag: 'RESTORASYON DETAYI',
+                        title: 'Restorasyon Sonrası Kemer ve Taş Dokusu',
+                        caption: 'Seyhan Nehri üzerindeki taş kemerler, selyaran ayakları ve restorasyon sonrası korunan tarihî yapı dokusu.'
+                    }
+                ],
+                summary: "Antik Sarus (Seyhan) Nehri üzerinde Seyhan ve Yüreğir yakalarını birleştiren Taşköprü, MS 2. yy (120–135, Hadrianus) veya MS 384 (I. Theodosius, Mimar Auxentius kitabesi) dönemine tarihlendirilir. Orijinal 21 kemerinden 14 ana kemer ve 5 tahliye kemeri görünür durumdadır.",
+                specs: [
+                    { label: 'Ölçüler', value: '310–319 m uzunluk • 11,40 m genişlik' },
+                    { label: 'Kemer & Ayak', value: '14 ana + 5 tahliye kemeri • Üçgen selyaran' },
+                    { label: 'Tarihî Unvan', value: '1945’e dek Avrupa–Orta Doğu tek karayolu' }
+                ],
+                pastFunc: "Roma lejyonlarının doğu seferleri ve İpek/Baharat Yolu kervanlarının zorunlu geçişiydi. Evliya Çelebi'nin aktardığı 28 pencereli iki katlı kapalı çarşı ve gümrük noktasına sahipti.",
+                presentFunc: "2006–2007 bilimsel restorasyonunun ardından 2007'de motorlu taşıt trafiğine tamamen kapatılmıştır; günümüzde yalnızca yayalara ve bisikletlilere açık yaşayan bir açık hava müzesidir.",
+                timeline: [
+                    { year: 'MS 2. yy / 384', text: 'Roma İmp. Hadrianus veya I. Theodosius (Mimar Auxentius) dönemi 21 gözlü inşa.' },
+                    { year: 'MS 6. yy (527–565)', text: 'I. Justinianus tarafından büyük deprem sonrası kapsamlı yeniden inşa.' },
+                    { year: '8.–9. yy', text: 'Abbasi Halifeleri Harun Reşid ve Memun dönemi savunma ve güçlendirmeleri.' },
+                    { year: '1713 • 1789 • 1847', text: 'III. Ahmet, Vali Ziya Paşa ve Kel Hasan Paşa dönemi Osmanlı tamiratları.' },
+                    { year: '1949', text: 'Tabliyenin asfaltlanması ve yoğun motorlu taşıt trafiği dönemi.' },
+                    { year: '2006–2007', text: 'Bilimsel restorasyon ve 2007 yılında tamamen yayalaştırılması.' }
+                ],
+                researchNote: null,
+                hotspots: [
+                    { x: 50, y: 38, title: '28 Pencereli Kapalı Çarşı', desc: "Evliya Çelebi'nin Seyahatname'sinde anlattığı, geçiş vergilerinin toplandığı iki katlı gümrük ve çarşı yapısı." },
+                    { x: 30, y: 66, title: 'Üçgen Selyaranlar & 14 Kemer', desc: 'Nehrin akış yönündeki üçgen selyaranlar su basıncını kırarak köprünün 1700 yıldır ayakta kalmasını sağlamıştır.' }
+                ],
+                questType: 'order',
+                questTitle: 'Görev: 1700 Yıllık Zaman Tüneli',
+                questDesc: 'Taşköprü tarihindeki 5 dönüm noktasını eskiden yeniye (1’den 5’e) doğru sıralayın.',
+                questHint: 'İpucu: Roma inşası ile başlayın, ardından Bizans (Justinianus), Osmanlı onarımları, 1949 asfaltlama ve son olarak 2007 yayalaştırma gelir.',
+                questData: [
+                    { id: 1, text: 'MS 2–4. yy — Roma Dönemi 21 Gözlü Anıtsal İnşa' },
+                    { id: 2, text: 'MS 6. yy — I. Justinianus Dönemi Deprem Sonrası Onarım' },
+                    { id: 3, text: '1713–1847 — Osmanlı Dönemi Kapsamlı Tamiratları' },
+                    { id: 4, text: '1949 — Tabliyenin Asfaltlanması ve Motorlu Trafik Dönemi' },
+                    { id: 5, text: '2007 — Bilimsel Restorasyon ve Yayalaştırma' }
+                ]
+            },
+            {
+                id: 'buyuksaat',
+                num: 3,
+                name: 'Adana Büyük Saat',
+                subtitle: 'Kentin Zamanı ve Simgesi',
+                era: '1881–1882 • Osmanlı',
+                eraKey: 'osmanli',
+                sortYear: 1882,
+                coords: [36.9845, 35.3292],
+                svgPos: { x: 425, y: 355 },
+                icon: 'fa-clock',
+                thumbImg: 'img/buyuksaat-gunumuz.jpg',
+                beforeImg: 'img/buyuksaat-eski.jpg',
+                afterImg: 'img/buyuksaat-gunumuz.jpg',
+                beforeFit: 'contain',
+                afterFit: 'contain',
+                gallery: [
+                    {
+                        src: 'img/buyuksaat-eski.jpg',
+                        side: 'before',
+                        tag: 'ESKİ FOTOĞRAF',
+                        title: 'Eski Fotoğraf — Adana Büyük Saat',
+                        caption: 'Eski fotoğrafta kulenin çevresindeki tarihî çarşı dokusu öne çıkmaktadır.'
+                    },
+                    {
+                        src: 'img/buyuksaat-gunumuz.jpg',
+                        side: 'after',
+                        tag: 'GÜNÜMÜZDE',
+                        title: 'Günümüzde — Adana Büyük Saat',
+                        caption: 'Güncel fotoğrafta kulenin uzun ve sağlam gövdesi ile üst bölümündeki saat düzeni korunmuş olarak daha yoğun kent çevresi içinde yer almaktadır.'
+                    }
+                ],
+                summary: "1881–1882 yıllarında dönemin Adana yöneticilerinden Ziya Paşa döneminde inşa edilen Büyük Saat, yaklaşık 32 metre yüksekliğinde kare planlı taş-tuğla bir saat kulesidir.",
+                specs: [
+                    { label: 'Yapım Yılı', value: '1881 – 1882 (Ziya Paşa)' },
+                    { label: 'Yükseklik & Plan', value: '~32 metre • Kare planlı taş-tuğla' },
+                    { label: 'Bakım / Onarım', value: '1925 mekanizma*, 1998 & 2013*' }
+                ],
+                pastFunc: "Kişisel saat kullanımının yaygın olmadığı dönemde çarşı esnafının, alışveriş yapanların ve kent sakinlerinin günlük yaşamını ortak bir zaman ölçüsüne göre düzenlemiştir.",
+                presentFunc: "Tarihî çarşı dokusunun merkezinde kentin en tanınmış mimari simgesi ve buluşma noktası olarak kent hafızasında yaşamaktadır.",
+                timeline: [
+                    { year: '1881–1882', text: 'Ziya Paşa döneminde kulenin inşasının tamamlanması.' },
+                    { year: '1925*', text: 'Saat mekanizmasında Alman yapımı mekanizma kullanımı.' },
+                    { year: '1998 & 2013*', text: 'Adana–Ceyhan depremi sonrası bakım ve iyileştirme çalışmaları.' },
+                    { year: '2018', text: 'Saat kulesinin bakım düzenine dair Mustafa Demirbağ sözlü tarih röportajı.' }
+                ],
+                researchNote: "<strong>TÜBİTAK Araştırma Notu:</strong> 1925 Alman mekanizması, 1998 ve 2013 onarım tarihleri ile <em>233</em> numaralı envanter kaydı teslim öncesinde resmî kurum kayıtlarından doğrulanmalıdır.",
+                hotspots: [
+                    { x: 50, y: 58, title: '32 Metre Kare Gövde', desc: 'Taş ve tuğla örgüyle inşa edilen sade ve sağlam gövde, geç Osmanlı kamu mimarisini yansıtır.' },
+                    { x: 50, y: 25, title: 'Üst Bölüm Saat Mekanizması', desc: 'Kule zirvesindeki saat kadranları, çarşı esnafına ve halka zamanı duyurma işlevini görünür kılar.' }
+                ],
+                questType: 'quiz',
+                questTitle: 'Görev: Kent ve Zaman Analizi',
+                questDesc: 'Arşiv dosyasına ve TÜBİTAK bilimsel yöntem ilkelerine göre 3 analitik soruyu yanıtlayın.',
+                questHint: 'İpucu: Ziya Paşa dönemi, kamusal ortak zaman düzeni ve TÜBİTAK bilimsel kesinlik ilkesi Arşiv Dosyası sekmesinde yer alıyor.',
+                questData: [
+                    {
+                        q: 'Adana Büyük Saat hangi yıllarda ve dönemin hangi yöneticisiyle anılarak inşa edilmiştir?',
+                        options: ['1881–1882 • Ziya Paşa', '1501–1525 • Halil Bey', '1945–1949 • Kel Hasan Paşa'],
+                        answer: 0
+                    },
+                    {
+                        q: 'Yaklaşık 32 metre yüksekliğindeki kulenin geçmişteki temel kent işlevi neydi?',
+                        options: ['Demiryolu sinyalizasyonu sağlamak', 'Kişisel saat yaygın değilken çarşı ve halk için ortak zamanı duyurmak', 'Nehir taşkınlarını ölçmek'],
+                        answer: 1
+                    },
+                    {
+                        q: 'TÜBİTAK bilimsel araştırma ilkelerine göre 1925 mekanizma bilgisi ve 233 no’lu envanter kaydı neden resmî arşivden teyit edilmelidir?',
+                        options: ['Sadece görsel estetik için', 'Farklı kaynaklarda tarihler değişebileceğinden bilimsel kesinlik sağlamak için', 'Kuleyi yeniden boyamak için'],
+                        answer: 1
+                    }
+                ]
+            },
+            {
+                id: 'yagcamii',
+                num: 4,
+                name: 'Adana Yağ Camii',
+                subtitle: 'Mimari Gelişim ve Külliye Kültürü',
+                era: '1501 • Ramazanoğulları',
+                eraKey: 'ramazanoglu',
+                sortYear: 1501,
+                coords: [36.9852, 35.3278],
+                svgPos: { x: 380, y: 305 },
+                icon: 'fa-mosque',
+                thumbImg: 'img/yagcamii-gunumuz.jpg',
+                beforeImg: 'img/yagcamii-eski.jpg',
+                afterImg: 'img/yagcamii-gunumuz.jpg',
+                beforeFit: 'contain',
+                afterFit: 'cover',
+                gallery: [
+                    {
+                        src: 'img/yagcamii-eski.jpg',
+                        side: 'before',
+                        tag: 'ESKİ FOTOĞRAF',
+                        title: 'Eski Fotoğraf — Yağ Camii Adana',
+                        caption: 'Eski fotoğraf, caminin tarihî çevresini ve geçmişteki sokak dokusunu göstermektedir.'
+                    },
+                    {
+                        src: 'img/yagcamii-gunumuz.jpg',
+                        side: 'after',
+                        tag: 'GÜNÜMÜZDE',
+                        title: 'Günümüzde — Avlu ve Minare',
+                        caption: 'Güncel fotoğrafta avlu, revaklar, giriş bölümü ve minare daha belirgin biçimde görülmektedir.'
+                    }
+                ],
+                summary: "Geçmişi Saint Jacques (bazı anlatımlarda Surp Hagop) kilisesine dayanan yapı, 1501 yılında camiye dönüştürülmüş; 1525'te minarenin, 16. yüzyılda ise medrese, imaret ve sarnıcın eklenmesiyle tam bir külliye kimliği kazanmıştır.",
+                specs: [
+                    { label: 'Camiye Dönüşüm', value: '1501 (Kilise kökenli)' },
+                    { label: 'Minare Eklemesi', value: '1525' },
+                    { label: 'Külliye Birimleri', value: 'Revaklı avlu, medrese, imaret, sarnıç' }
+                ],
+                pastFunc: "Yalnızca ibadet mekânı değil; medrese ile dinî eğitim, imaret ile yardımlaşma ve sarnıç ile gündelik su ihtiyacını karşılayan çok yönlü bir kent külliyesiydi.",
+                presentFunc: "1998 Adana–Ceyhan depremi sonrası yapılan restorasyonlarla tarihî avlu, revak ve minare dokusunu koruyarak aktif ibadet ve kültürel miras alanı olarak yaşamaktadır.",
+                timeline: [
+                    { year: '1501 Öncesi', text: 'Saint Jacques / Surp Hagop adlarıyla anılan kilise yapısı.' },
+                    { year: '1501', text: 'Yapının camiye dönüştürülmesi.' },
+                    { year: '1525', text: 'Tarihî minarenin yapıya eklenmesi.' },
+                    { year: '16. Yüzyıl', text: 'Medrese, imaret ve sarnıç ile külliye niteliği kazanması (1552/1558*).' },
+                    { year: '1998 Sonrası', text: 'Deprem sonrası restorasyon ve koruma çalışmaları.' }
+                ],
+                researchNote: "<strong>TÜBİTAK Araştırma Notu:</strong> 1552/1558 tarihleri ve <em>235</em> numaralı envanter kaydı kitabe ve resmî kültür varlığı kayıtlarıyla doğrulanmalıdır. (Arşiv: 1899 Oppenheim fotoğrafı, SALT Araştırma; Sözlü tarih: Leon Erarslan & Erol Aksungur).",
+                hotspots: [
+                    { x: 72, y: 62, title: 'Revaklı Avlu & Medrese', desc: 'Avluyu çevreleyen revaklar ve medrese birimleri, yapının 16. yüzyılda ulaştığı külliye kültürünü gösterir.' },
+                    { x: 54, y: 32, title: '1525 Minare & Dönüşüm', desc: '1501’deki camiye dönüşümün ardından 1525’te eklenen minare yapının siluetini tamamlamıştır.' }
+                ],
+                questType: 'layers',
+                questTitle: 'Görev: Külliyenin Katmanları',
+                questDesc: 'Yağ Camii’nin tarihsel ve mimari katmanlarını 1. katmandan 4. katmana doğru sırayla seçerek yapıyı inşa edin.',
+                questHint: 'İpucu: Önce kilise temeli, sonra 1501 dönüşümü, ardından 1525 minaresi ve son olarak 16. yüzyıl külliye ekleri gelir.',
+                questData: [
+                    { step: 1, label: 'Eski Kilise Temeli (Saint Jacques / Surp Hagop)' },
+                    { step: 2, label: '1501 Yılında Camiye Dönüştürülmesi' },
+                    { step: 3, label: '1525 Yılında Minarenin Eklenmesi' },
+                    { step: 4, label: '16. yy Medrese, İmaret ve Sarnıç ile Külliye' }
+                ]
+            },
+            {
+                id: 'ramazanoglu',
+                num: 5,
+                name: 'Ramazanoğlu Konağı',
+                subtitle: 'Beylikten Kültür Merkezine',
+                era: '1495 • Ramazanoğulları',
+                eraKey: 'ramazanoglu',
+                sortYear: 1495,
+                coords: [36.9855, 35.3310],
+                svgPos: { x: 495, y: 315 },
+                icon: 'fa-house-chimney-window',
+                thumbImg: 'img/ramazanoglu-gunumuz.jpg',
+                beforeImg: 'img/ramazanoglu-eski.jpg',
+                afterImg: 'img/ramazanoglu-gunumuz.jpg',
+                beforeFit: 'cover',
+                afterFit: 'cover',
+                gallery: [
+                    {
+                        src: 'img/ramazanoglu-eski.jpg',
+                        side: 'before',
+                        tag: 'ESKİ GÖRÜNÜM',
+                        title: 'Eski Görünüm — Ramazanoğlu Konağı',
+                        caption: 'Eski fotoğrafta yapı, çevresindeki tarihî sokak dokusuyla birlikte ve daha yıpranmış görünmektedir.'
+                    },
+                    {
+                        src: 'img/ramazanoglu-gunumuz.jpg',
+                        side: 'after',
+                        tag: 'GÜNCEL GÖRÜNÜM',
+                        title: 'Güncel Görünüm — Ramazanoğlu Konağı',
+                        caption: 'Güncel fotoğrafta onarılmış tuğla ve taş cephe, çatı ve çevre düzenlemesi belirgin biçimde görülmektedir.'
+                    }
+                ],
+                summary: "Ulu Cami'nin güneydoğusunda yer alan ve Türkiye'deki en eski konak örneklerinden biri kabul edilen yapı, 1495 tarihli Ramazanoğlu Halil Bey kitabesini taşır ve beyliğin haremlik bölümü olarak kullanılmıştır.",
+                specs: [
+                    { label: 'Kitabe Tarihi', value: '1495 (Ramazanoğlu Halil Bey)' },
+                    { label: 'Bölümler', value: 'Haremlik ve Selamlık' },
+                    { label: 'Güncel Kurum', value: 'ÇÜ Kültür Merkezi & Sofra Mirası Evi' }
+                ],
+                pastFunc: "Ramazanoğulları Beyliği'nin idari merkezi ve haremliği olarak hizmet vermiş; Yavuz Sultan Selim (Mısır seferi), Kanuni Sultan Süleyman ve IV. Murad'ı (Bağdat seferi) ağırlamıştır.",
+                presentFunc: "2009 restorasyonu sonrası Çukurova Üniversitesi Kültür Merkezi ve Müzesi olarak konferans, sergi ve konserlere ev sahipliği yapmakta; Selamlık bölümü ise Adana Olgunlaşma Enstitüsü'nce 'Sofra Mirası Evi' olarak yaşatılmaktadır.",
+                timeline: [
+                    { year: '1495', text: 'Ramazanoğlu Halil Bey kitabesi ile konağın inşa/onarım kaydı.' },
+                    { year: '16.–17. yy', text: 'Yavuz Sultan Selim, Kanuni Sultan Süleyman ve IV. Murad’ın konaklamaları.' },
+                    { year: '1983 & 1998', text: 'Depremler sonrası Vakıflar Genel Müdürlüğü onarım süreçleri.' },
+                    { year: '2009–Günümüz', text: 'Çukurova Üniversitesi Kültür Merkezi & Selamlık Sofra Mirası Evi.' }
+                ],
+                researchNote: null,
+                hotspots: [
+                    { x: 48, y: 38, title: '1495 Halil Bey Kitabesi & Taş-Tuğla Cephe', desc: 'Alt katı kesme taş, üst katları tuğla örgüyle inşa edilen konak beylik sivil mimarisinin nadir örneğidir.' },
+                    { x: 70, y: 74, title: 'Selamlık Sofra Mirası Evi', desc: 'Konağın selamlık bölümü günümüzde Adana Olgunlaşma Enstitüsü bünyesinde yöresel sofra kültürünü yaşatır.' }
+                ],
+                questType: 'sort',
+                questTitle: 'Görev: Beylikten Kültür Merkezine',
+                questDesc: 'Aşağıdaki 4 işlev ve konuk kartını "Geçmiş İşlev / Tarihî Konuk" veya "Günümüz İşlevi" olarak doğru sınıflandırın.',
+                questHint: 'İpucu: Osmanlı padişahlarının konaklaması ve haremlik geçmişe; Çukurova Üniversitesi ve Olgunlaşma Enstitüsü günümüze aittir.',
+                questData: [
+                    { text: 'Haremlik ve Ramazanoğulları Beyliği Yönetim Merkezi', cat: 'past' },
+                    { text: 'Yavuz Sultan Selim (Mısır) & IV. Murad (Bağdat) Konaklaması', cat: 'past' },
+                    { text: 'Çukurova Üniversitesi Kültür Merkezi, Müze ve Konferanslar', cat: 'present' },
+                    { text: 'Adana Olgunlaşma Enstitüsü Selamlık Sofra Mirası Evi', cat: 'present' }
+                ]
+            }
+        ];
+
+        // Coğrafi yürüyüş sırası (Seyhan Nehri'nden Tarihî Çarşıya ve Adana Garı'na)
+        const ROUTE_ORDER_IDS = ['taskopru', 'ramazanoglu', 'buyuksaat', 'yagcamii', 'gar'];
+
+        /* -------------------------------------------------------
+           3. DURUM YÖNETİMİ (LOCALSTORAGE) VE YARDIMCILAR
+        -------------------------------------------------------- */
+        const STORAGE_KEY = 'adana_kultur_pasaportu_v3';
+        let state = {
+            completed: [],
+            kp: 0,
+            studentName: '',
+            basemap: 'voyager'
+        };
+
+        let map, currentTileLayer, markers = {}, userLocationMarker = null;
+        let currentMapMode = 'carto';
+        let currentEraFilter = 'all';
+        let activeSiteId = null;
+        let currentSite = null;
+        let tileErrorCount = 0;
+        let tourActive = false;
+        let tourIndex = 0;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('adana_kultur_pasaportu_v2');
+                if (raw) state = { ...state, ...JSON.parse(raw) };
+            } catch (e) { console.error(e); }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) { console.error(e); }
+        }
+
+        function saveStudentName(val) {
+            state.studentName = val;
+            saveState();
+        }
+
+        function getRank(count) {
+            if (count <= 1) return 'Çırak Kaşif';
+            if (count <= 3) return 'Arşiv Araştırmacısı';
+            if (count === 4) return 'Miras Koruyucusu';
+            return 'Adana Kent Tarihçisi';
+        }
+
+        // Fisher-Yates karıştırma (isteğe bağlı olarak başlangıçta çözülmüş olmamayı garanti eder)
+        function shuffleArray(arr, ensureDeranged = false) {
+            const copy = [...arr];
+            for (let attempt = 0; attempt < 8; attempt++) {
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                if (!ensureDeranged) break;
+                const sameOrder = copy.every((item, idx) => item === arr[idx]);
+                if (!sameOrder) break;
+            }
+            return copy;
+        }
+
+        // Haversine mesafe hesabı (metre)
+        function haversineMeters(c1, c2) {
+            const R = 6371000;
+            const toRad = d => (d * Math.PI) / 180;
+            const dLat = toRad(c2[0] - c1[0]);
+            const dLon = toRad(c2[1] - c1[1]);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function formatDistance(meters) {
+            return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${Math.round(meters)} m`;
+        }
+
+        function showToast(msg, isError = false) {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+            icon.className = isError
+                ? 'fa-solid fa-circle-exclamation text-terracotta text-lg shrink-0'
+                : 'fa-solid fa-circle-check text-gold text-lg shrink-0';
+            box.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => box.classList.add('hidden'), 3600);
+        }
+
+        function triggerConfetti() {
+            const colors = ['#C59B27', '#8B4513', '#1E5B70', '#E8B954', '#EADBC8'];
+            for (let i = 0; i < 36; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.top = '-15px';
+                el.style.backgroundColor = colors[i % colors.length];
+                el.style.animationDelay = (Math.random() * 0.45) + 's';
+                el.style.borderRadius = i % 2 === 0 ? '2px' : '50%';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 2400);
+            }
+        }
+
+        /* -------------------------------------------------------
+           4. ARAYÜZ GÜNCELLEME (HUD, FİLTRE, KARTLAR, HARİTALAR)
+        -------------------------------------------------------- */
+        function matchesEraFilter(site) {
+            if (currentEraFilter === 'all') return true;
+            if (currentEraFilter === 'unsealed') return !state.completed.includes(site.id);
+            return site.eraKey === currentEraFilter;
+        }
+
+        function setEraFilter(filterKey) {
+            currentEraFilter = filterKey;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                const active = btn.dataset.filter === filterKey;
+                btn.className = active
+                    ? 'filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-copper text-white shadow-sm'
+                    : 'filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-[#EADBC8] text-ink border border-[#C9B293] hover:border-copper';
+            });
+            renderSiteCards();
+            updateLeafletMarkers();
+            renderSvgMapPins();
+        }
+
+        function updateUI() {
+            const count = state.completed.length;
+            const pct = Math.round((count / sitesData.length) * 100);
+
+            document.getElementById('hud-count').textContent = `${count}/5`;
+            document.getElementById('hud-kp').textContent = `${state.kp} KP`;
+            document.getElementById('hud-rank').textContent = getRank(count);
+            document.getElementById('progress-percent').textContent = `%${pct}`;
+            document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+
+            const hintEl = document.getElementById('progress-hint');
+            if (count === 0) hintEl.textContent = 'İlk mührünüzü kazanmak için herhangi bir tarihî yapıyı seçin.';
+            else if (count < 5) hintEl.textContent = `Harika gidiyorsunuz! Sertifikanızı açmak için ${5 - count} durak kaldı.`;
+            else hintEl.textContent = 'Tüm duraklar mühürlendi! Dijital Pasaport ekranından sertifikanızı indirebilirsiniz.';
+
+            // 5 Görsel Mühür Yuvası
+            const slotsEl = document.getElementById('hud-stamp-slots');
+            slotsEl.innerHTML = sitesData.map(s => {
+                const done = state.completed.includes(s.id);
+                return `<button onclick="openSiteModal('${s.id}')" title="${s.name} (${done ? 'Mühürlendi' : 'Keşfedilmedi'})" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] border transition hover:scale-110 ${done ? 'bg-gold border-[#8A6300] text-white shadow-sm' : 'bg-[#EADBC8] border-[#C9B293] text-[#9C8768]'}">
+                    <i class="fa-solid ${done ? 'fa-check' : 'fa-lock'}"></i>
+                </button>`;
+            }).join('');
+
+            renderSiteCards();
+            updateLeafletMarkers();
+            renderSvgMapPins();
+        }
+
+        function renderSiteCards() {
+            const container = document.getElementById('site-cards-container');
+            container.innerHTML = '';
+            const filtered = sitesData.filter(matchesEraFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="archive-panel rounded-xl p-5 text-center text-xs text-[#5E4A39]">
+                        <i class="fa-solid fa-stamp text-gold text-2xl mb-2"></i>
+                        <p class="font-bold text-ink">Bu filtrede gösterilecek yapı kalmadı!</p>
+                        <button onclick="setEraFilter('all')" class="mt-2 px-3 py-1 rounded bg-copper text-white font-bold">Tümünü Göster</button>
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(site => {
+                const isDone = state.completed.includes(site.id);
+                const isSelected = activeSiteId === site.id;
+                const card = document.createElement('div');
+                card.className = `w-full archive-panel rounded-xl p-3.5 transition flex items-center justify-between gap-2.5 group ${isSelected ? 'ring-2 ring-copper border-copper shadow-md' : 'hover:border-copper hover:shadow-md'}`;
+                card.innerHTML = `
+                    <button onclick="openSiteModal('${site.id}')" class="flex items-center gap-3 text-left flex-grow min-w-0">
+                        <div class="relative w-14 h-12 rounded-xl overflow-hidden shrink-0 border-2 ${isDone ? 'border-gold shadow-sm' : 'border-[#C9B293]'} bg-ink">
+                            <img src="${site.thumbImg}" alt="${site.name}" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" onerror="this.style.display='none'">
+                            <span class="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold border border-parchment ${isDone ? 'bg-gold text-white' : 'bg-ink/90 text-parchment'}">
+                                ${isDone ? '<i class="fa-solid fa-stamp"></i>' : site.num}
+                            </span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-[#6B5440]">${site.num}. Durak • ${site.era}</div>
+                            <h4 class="font-serifHeading font-bold text-ink group-hover:text-copper transition truncate">${site.name}</h4>
+                            <p class="text-xs text-[#4D3C2E] truncate">${site.subtitle}</p>
+                        </div>
+                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="focusSiteOnMap('${site.id}')" title="Haritada Odaklan" class="w-8 h-8 rounded-lg bg-parchment border border-[#C9B293] text-seyhan hover:bg-seyhan hover:text-white transition flex items-center justify-center">
+                            <i class="fa-solid fa-location-dot text-xs"></i>
+                        </button>
+                        <button onclick="openSiteModal('${site.id}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full transition ${isDone ? 'bg-gold/25 text-[#7A5B08] hover:bg-gold hover:text-white' : 'bg-ink/10 text-ink hover:bg-copper hover:text-white'}">
+                            ${isDone ? 'Mühür ✓' : 'Keşfet →'}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /* -------------------------------------------------------
+           5. ÇİFT MODLU HARİTA (LEAFLET CARTO API + ESRI + SVG)
+        -------------------------------------------------------- */
+        function initLeafletMap() {
+            if (typeof L === 'undefined') {
+                switchMapMode('svg');
+                return;
+            }
+            map = L.map('adana-map', { scrollWheelZoom: false }).setView([36.992, 35.327], 14);
+
+            // Ölçek çubuğu (metrik)
+            L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+
+            // Kayıtlı veya varsayılan CARTO altlığını yükle
+            setCartoStyle(state.basemap || 'voyager', true);
+
+            // Kesikli Kültür Yürüyüşü Rotası & Mesafe Etiketleri
+            const orderedSites = ROUTE_ORDER_IDS.map(id => sitesData.find(s => s.id === id));
+            const routeCoords = orderedSites.map(s => s.coords);
+
+            L.polyline(routeCoords, {
+                color: '#8B4513',
+                weight: 4,
+                opacity: 0.85,
+                dashArray: '9, 7'
+            }).addTo(map);
+
+            // Segment mesafelerini hesapla ve haritaya ekle
+            let totalMeters = 0;
+            for (let i = 0; i < orderedSites.length - 1; i++) {
+                const a = orderedSites[i].coords;
+                const b = orderedSites[i + 1].coords;
+                const dist = haversineMeters(a, b);
+                totalMeters += dist;
+
+                // Yalnızca yeterince uzun segmentlere küçük mesafe etiketi koy (harita kalabalık olmasın)
+                if (dist >= 350) {
+                    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                    L.marker(mid, {
+                        interactive: false,
+                        icon: L.divIcon({
+                            className: '',
+                            html: `<div class="route-dist-badge">${formatDistance(dist)}</div>`,
+                            iconSize: [54, 18],
+                            iconAnchor: [27, 9]
+                        })
+                    }).addTo(map);
+                }
+            }
+
+            // Gerçek sokak kıvrım payı (~1.25x) ile yürüyüş tahmini
+            const walkingMeters = totalMeters * 1.25;
+            const walkingMinutes = Math.round(walkingMeters / 75);
+            document.getElementById('route-metrics-text').textContent =
+                `Rota: ~${formatDistance(walkingMeters)} • ~${walkingMinutes} dk yürüyüş`;
+
+            // 5 Yapı İşaretçisi + Zengin Popup
+            sitesData.forEach(site => {
+                const marker = L.marker(site.coords, { icon: createLeafletIcon(site) }).addTo(map);
+                marker.bindTooltip(`<strong>${site.num}. ${site.name}</strong><br><span style="font-size:11px">${site.era}</span>`, { direction: 'top', offset: [0, -18] });
+                marker.bindPopup(() => buildMarkerPopupHtml(site), { maxWidth: 260 });
+                marker.on('click', () => {
+                    activeSiteId = site.id;
+                    renderSiteCards();
+                    updateLeafletMarkers();
+                });
+                markers[site.id] = marker;
+            });
+        }
+
+        function buildMarkerPopupHtml(site) {
+            const isDone = state.completed.includes(site.id);
+            return `
+                <div style="font-family:'Source Sans 3',sans-serif; width:228px;">
+                    <div style="width:100%; height:104px; border-radius:8px; overflow:hidden; margin-bottom:8px; border:1px solid #C9B293; background:#2C2119;">
+                        <img src="${site.thumbImg}" alt="${site.name}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.parentElement.style.display='none'">
+                    </div>
+                    <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#8B4513; letter-spacing:0.05em;">
+                        ${site.num}. Durak • ${site.era}
+                    </div>
+                    <div style="font-family:'Playfair Display',Georgia,serif; font-size:15px; font-weight:700; color:#2C2119; margin:2px 0 4px;">
+                        ${site.name}
+                    </div>
+                    <div style="font-size:12px; color:#4D3C2E; line-height:1.35; margin-bottom:8px;">
+                        ${site.subtitle}
+                    </div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span style="font-size:11px; font-weight:700; color:${isDone ? '#9C7610' : '#5E4A39'};">
+                            ${isDone ? '✓ Mühürlendi' : '● Keşfedilmedi'}
+                        </span>
+                        <button onclick="openSiteModal('${site.id}')" style="background:#8B4513; color:#FFF; border:none; border-radius:6px; padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer;">
+                            Dosyayı Aç →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setCartoStyle(styleKey, silent = false) {
+            if (!BASEMAP_LAYERS[styleKey] || !map) return;
+            const cfg = BASEMAP_LAYERS[styleKey];
+            state.basemap = styleKey;
+            saveState();
+
+            if (currentTileLayer) {
+                map.removeLayer(currentTileLayer);
+            }
+
+            const mapEl = document.getElementById('adana-map');
+            mapEl.classList.remove('style-voyager', 'style-positron', 'style-dark', 'style-satellite');
+            mapEl.classList.add(cfg.cssClass);
+
+            tileErrorCount = 0;
+            let usingFallback = false;
+
+            const layerOpts = {
+                attribution: cfg.attribution,
+                maxZoom: cfg.maxZoom
+            };
+            if (cfg.subdomains) layerOpts.subdomains = cfg.subdomains;
+
+            currentTileLayer = L.tileLayer(cfg.url, layerOpts).addTo(map);
+
+            currentTileLayer.on('tileload', () => {
+                document.getElementById('map-fallback-banner').classList.add('hidden');
+            });
+
+            currentTileLayer.on('tileerror', () => {
+                tileErrorCount++;
+                if (!usingFallback && tileErrorCount >= 4) {
+                    usingFallback = true;
+                    tileErrorCount = 0;
+                    map.removeLayer(currentTileLayer);
+                    currentTileLayer = L.tileLayer(ESRI_FALLBACK_URL, {
+                        attribution: 'Tiles &copy; Esri',
+                        maxZoom: 19
+                    }).addTo(map);
+                    currentTileLayer.on('tileerror', () => {
+                        tileErrorCount++;
+                        if (tileErrorCount >= 3) {
+                            document.getElementById('map-fallback-banner').classList.remove('hidden');
+                        }
+                    });
+                }
+            });
+
+            // Altlık buton görünümünü güncelle
+            document.querySelectorAll('.basemap-btn').forEach(btn => {
+                const isActive = btn.dataset.style === styleKey;
+                btn.className = isActive
+                    ? 'basemap-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition bg-ink text-parchment shadow-sm'
+                    : 'basemap-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition bg-parchment text-ink border border-[#C9B293] hover:border-copper';
+            });
+
+            if (!silent) {
+                showToast(`Harita altlığı değiştirildi: ${cfg.name}`);
+            }
+        }
+
+        function createLeafletIcon(site) {
+            const isDone = state.completed.includes(site.id);
+            const isActive = activeSiteId === site.id;
+            const isDimmed = !matchesEraFilter(site);
+            return L.divIcon({
+                className: '',
+                html: `<div class="custom-pin ${isDone ? 'pin-sealed' : 'pin-locked'} ${isActive ? 'pin-active' : ''} ${isDimmed ? 'pin-dimmed' : ''}">
+                        ${isDone ? '<i class="fa-solid fa-stamp text-xs"></i>' : site.num}
+                       </div>`,
+                iconSize: [38, 38],
+                iconAnchor: [19, 19]
+            });
+        }
+
+        function updateLeafletMarkers() {
+            if (!map) return;
+            sitesData.forEach(site => {
+                if (markers[site.id]) markers[site.id].setIcon(createLeafletIcon(site));
+            });
+        }
+
+        function focusSiteOnMap(siteId) {
+            const site = sitesData.find(s => s.id === siteId);
+            if (!site) return;
+            activeSiteId = siteId;
+            renderSiteCards();
+            updateLeafletMarkers();
+            renderSvgMapPins();
+
+            if (currentMapMode === 'carto' && map) {
+                map.flyTo(site.coords, 16, { duration: 0.85 });
+                if (markers[siteId]) {
+                    setTimeout(() => markers[siteId].openPopup(), 450);
+                }
+            } else {
+                showToast(`${site.name} çevrimdışı parşömen haritasında vurgulandı.`);
+            }
+        }
+
+        function locateUser() {
+            if (!navigator.geolocation) {
+                showToast('Tarayıcınız konum servisini desteklemiyor.', true);
+                return;
+            }
+            if (currentMapMode !== 'carto') switchMapMode('carto');
+            showToast('Konumunuz belirleniyor...');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const userCoords = [pos.coords.latitude, pos.coords.longitude];
+                    if (userLocationMarker) map.removeLayer(userLocationMarker);
+                    userLocationMarker = L.circleMarker(userCoords, {
+                        radius: 8,
+                        fillColor: '#1E5B70',
+                        color: '#FFFFFF',
+                        weight: 3,
+                        fillOpacity: 0.95
+                    }).addTo(map).bindPopup('<strong>Buradasınız</strong>').openPopup();
+
+                    // En yakın tarihî yapı mesafesini hesapla
+                    let nearest = sitesData[0];
+                    let minDist = Infinity;
+                    sitesData.forEach(s => {
+                        const d = haversineMeters(userCoords, s.coords);
+                        if (d < minDist) { minDist = d; nearest = s; }
+                    });
+                    map.flyTo(userCoords, 15, { duration: 0.9 });
+                    showToast(`En yakın durak: ${nearest.name} (${formatDistance(minDist)})`);
+                },
+                () => showToast('Konum izni alınamadı veya cihaz konumu kapalı.', true),
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        }
+
+        /* Rehberli Rota Turu */
+        function toggleGuidedTour() {
+            if (tourActive) {
+                stopGuidedTour();
+            } else {
+                if (currentMapMode !== 'carto') switchMapMode('carto');
+                tourActive = true;
+                tourIndex = 0;
+                document.getElementById('tour-overlay').classList.remove('hidden');
+                document.getElementById('btn-guided-tour').innerHTML = '<i class="fa-solid fa-stop"></i> <span>Turu Bitir</span>';
+                renderTourStep();
+            }
+        }
+
+        function stopGuidedTour() {
+            tourActive = false;
+            document.getElementById('tour-overlay').classList.add('hidden');
+            document.getElementById('btn-guided-tour').innerHTML = '<i class="fa-solid fa-play"></i> <span>Rota Turu</span>';
+            focusRoute();
+        }
+
+        function stepGuidedTour(delta) {
+            tourIndex = (tourIndex + delta + ROUTE_ORDER_IDS.length) % ROUTE_ORDER_IDS.length;
+            renderTourStep();
+        }
+
+        function renderTourStep() {
+            const siteId = ROUTE_ORDER_IDS[tourIndex];
+            const site = sitesData.find(s => s.id === siteId);
+            if (!site) return;
+
+            activeSiteId = site.id;
+            renderSiteCards();
+            updateLeafletMarkers();
+
+            document.getElementById('tour-step-badge').textContent = `Rota Turu • ${tourIndex + 1}/5`;
+            document.getElementById('tour-title').textContent = `${site.name} (${site.era})`;
+            document.getElementById('tour-desc').textContent = site.summary;
+
+            if (map) {
+                map.flyTo(site.coords, 16, { duration: 0.9 });
+                if (markers[site.id]) setTimeout(() => markers[site.id].openPopup(), 450);
+            }
+        }
+
+        function openCurrentTourSite() {
+            const siteId = ROUTE_ORDER_IDS[tourIndex];
+            if (siteId) openSiteModal(siteId);
+        }
+
+        function renderSvgMapPins() {
+            const layer = document.getElementById('svg-pins-layer');
+            const tooltip = document.getElementById('svg-tooltip');
+            layer.innerHTML = '';
+
+            sitesData.forEach(site => {
+                const isDone = state.completed.includes(site.id);
+                const isVisible = matchesEraFilter(site);
+                const isSelected = activeSiteId === site.id;
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'svg-pin-group');
+                g.setAttribute('transform', `translate(${site.svgPos.x}, ${site.svgPos.y})`);
+                g.setAttribute('opacity', isVisible ? '1' : '0.3');
+
+                g.innerHTML = `
+                    ${isSelected ? '<circle r="27" fill="none" stroke="#8B4513" stroke-width="2.5" stroke-dasharray="4,3"/>' : ''}
+                    <circle r="21" fill="${isDone ? '#C59B27' : '#2C2119'}" stroke="#F6EFE2" stroke-width="3"/>
+                    <text y="5" text-anchor="middle" fill="#F6EFE2" font-size="14" font-weight="bold" font-family="sans-serif">${isDone ? '✓' : site.num}</text>
+                    <rect x="-60" y="25" width="120" height="20" rx="4" fill="#F6EFE2" stroke="#8B4513" stroke-width="1" opacity="0.95"/>
+                    <text y="39" text-anchor="middle" fill="#2C2119" font-size="10.5" font-weight="bold" font-family="sans-serif">${site.name}</text>
+                `;
+
+                g.addEventListener('click', () => openSiteModal(site.id));
+                g.addEventListener('mouseenter', () => {
+                    tooltip.innerHTML = `<strong>${site.num}. ${site.name}</strong><br><span class="text-[#EADBC8]">${site.era} • ${isDone ? 'Mühürlendi ✓' : 'Keşfetmek için tıkla'}</span>`;
+                    tooltip.classList.remove('hidden');
+                    tooltip.style.left = Math.min(70, (site.svgPos.x / 800) * 100) + '%';
+                    tooltip.style.top = Math.max(5, (site.svgPos.y / 520) * 100 - 14) + '%';
+                });
+                g.addEventListener('mouseleave', () => tooltip.classList.add('hidden'));
+                layer.appendChild(g);
+            });
+        }
+
+        function switchMapMode(mode) {
+            currentMapMode = mode;
+            const leafletWrap = document.getElementById('leaflet-wrapper');
+            const svgWrap = document.getElementById('svg-map-wrapper');
+            const styleBar = document.getElementById('carto-style-bar');
+            const btnCarto = document.getElementById('btn-map-carto');
+            const btnSvg = document.getElementById('btn-map-svg');
+
+            if (mode === 'carto') {
+                leafletWrap.classList.remove('hidden');
+                styleBar.classList.remove('hidden');
+                svgWrap.classList.add('hidden');
+                btnCarto.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-copper text-white shadow-sm';
+                btnSvg.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition text-ink hover:text-copper';
+                if (map) setTimeout(() => map.invalidateSize(), 150);
+            } else {
+                if (tourActive) stopGuidedTour();
+                leafletWrap.classList.add('hidden');
+                styleBar.classList.add('hidden');
+                svgWrap.classList.remove('hidden');
+                document.getElementById('map-fallback-banner').classList.add('hidden');
+                btnSvg.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-copper text-white shadow-sm';
+                btnCarto.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition text-ink hover:text-copper';
+            }
+        }
+
+        function focusRoute() {
+            if (currentMapMode === 'carto' && map) {
+                const bounds = L.latLngBounds(sitesData.map(s => s.coords));
+                map.fitBounds(bounds, { padding: [40, 40] });
+            } else {
+                showToast('Çevrimdışı Parşömen Haritasında tüm rota görünür durumdadır.');
+            }
+        }
+
+        /* -------------------------------------------------------
+           6. YAPI DETAY MODALI, GERÇEK FOTOĞRAF KARŞILAŞTIRMA & GALERİ
+        -------------------------------------------------------- */
+        let activeBeforePhoto = null;
+        let activeAfterPhoto = null;
+        let lightboxIndex = 0;
+
+        function renderVisualLayer(imgUrl, fallbackSvg, altText, fitMode = 'cover') {
+            if (!imgUrl) return fallbackSvg;
+            const safeFallback = encodeURIComponent(fallbackSvg);
+            if (fitMode === 'contain') {
+                return `
+                    <div class="relative w-full h-full overflow-hidden bg-[#241B14]">
+                        <img src="${imgUrl}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none">
+                        <img src="${imgUrl}" alt="${altText}" class="relative z-10 w-full h-full object-contain drop-shadow-lg" onerror="this.closest('.ba-layer').innerHTML = decodeURIComponent('${safeFallback}')">
+                    </div>`;
+            }
+            return `<img src="${imgUrl}" alt="${altText}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = decodeURIComponent('${safeFallback}')">`;
+        }
+
+        function applyComparePhoto(photoObj) {
+            if (!currentSite || !photoObj) return;
+            if (photoObj.side === 'before') {
+                activeBeforePhoto = photoObj;
+                const fit = currentSite.beforeFit || 'cover';
+                document.getElementById('ba-before-layer').innerHTML = renderVisualLayer(
+                    photoObj.src, svgArtwork[currentSite.id].before, photoObj.title, fit
+                );
+                document.getElementById('ba-before-label').textContent = photoObj.tag || 'ESKİ ARŞİV GÖRÜNÜMÜ';
+                document.getElementById('ba-before-cap-title').textContent = photoObj.title;
+                document.getElementById('ba-before-cap-desc').textContent = photoObj.caption;
+            } else {
+                activeAfterPhoto = photoObj;
+                const fit = currentSite.afterFit || 'cover';
+                document.getElementById('ba-after-layer').innerHTML = renderVisualLayer(
+                    photoObj.src, svgArtwork[currentSite.id].after, photoObj.title, fit
+                );
+                document.getElementById('ba-after-label').textContent = photoObj.tag || 'GÜNÜMÜZDE';
+                document.getElementById('ba-after-cap-title').textContent = photoObj.title;
+                document.getElementById('ba-after-cap-desc').textContent = photoObj.caption;
+            }
+            renderComparePhotoStrip();
+        }
+
+        function selectGalleryCompare(idx) {
+            if (!currentSite || !currentSite.gallery || !currentSite.gallery[idx]) return;
+            const item = currentSite.gallery[idx];
+            applyComparePhoto(item);
+            setSliderPos(item.side === 'before' ? 68 : 32);
+        }
+
+        function renderComparePhotoStrip() {
+            const wrap = document.getElementById('ba-photo-strip-wrap');
+            const strip = document.getElementById('ba-photo-strip');
+            if (!currentSite || !currentSite.gallery || currentSite.gallery.length <= 2) {
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+            strip.innerHTML = currentSite.gallery.map((photo, idx) => {
+                const isActive = (activeBeforePhoto && activeBeforePhoto.src === photo.src) ||
+                                 (activeAfterPhoto && activeAfterPhoto.src === photo.src);
+                const badgeCls = photo.side === 'before' ? 'bg-ink/85 text-parchment' : 'bg-seyhan/90 text-white';
+                return `
+                    <button onclick="selectGalleryCompare(${idx})" class="text-left rounded-lg overflow-hidden border-2 transition group ${isActive ? 'border-copper ring-2 ring-copper/40 bg-parchment shadow-sm' : 'border-[#C9B293] bg-parchment/70 hover:border-copper'}">
+                        <div class="relative h-16 bg-[#2C2119] overflow-hidden">
+                            <img src="${photo.src}" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
+                            <span class="absolute top-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded ${badgeCls}">${photo.side === 'before' ? 'ESKİ' : 'GÜNÜMÜZ'}</span>
+                        </div>
+                        <div class="p-1.5">
+                            <div class="text-[10px] font-bold text-ink truncate">${photo.title}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderArchiveGallery(site) {
+            const galleryEl = document.getElementById('archive-gallery');
+            const countEl = document.getElementById('archive-gallery-count');
+            const photos = site.gallery || [];
+            countEl.textContent = `${photos.length} Arşiv Fotoğrafı`;
+
+            galleryEl.innerHTML = photos.map((photo, idx) => {
+                const badgeCls = photo.side === 'before' ? 'bg-ink/85 text-parchment' : 'bg-seyhan/90 text-white';
+                return `
+                    <div class="bg-parchment rounded-xl overflow-hidden border border-[#C9B293] shadow-sm flex flex-col group">
+                        <button onclick="openLightbox(${idx})" class="relative h-44 w-full bg-[#241B14] overflow-hidden text-left">
+                            <img src="${photo.src}" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded ${badgeCls}">${photo.tag}</span>
+                            <span class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-ink/80 text-parchment flex items-center justify-center text-xs opacity-90 group-hover:bg-copper transition">
+                                <i class="fa-solid fa-magnifying-glass-plus"></i>
+                            </span>
+                        </button>
+                        <div class="p-3 flex-grow flex flex-col justify-between gap-2">
+                            <div>
+                                <h4 class="font-serifHeading font-bold text-xs sm:text-sm text-ink">${photo.title}</h4>
+                                <p class="text-xs text-[#4D3C2E] mt-1 leading-relaxed">${photo.caption}</p>
+                            </div>
+                            <div class="flex items-center justify-between pt-1 border-t border-[#D1BC9E]/60">
+                                <button onclick="openLightbox(${idx})" class="text-[11px] font-bold text-copper hover:underline">
+                                    <i class="fa-solid fa-expand mr-1"></i> Büyüt
+                                </button>
+                                <button onclick="selectGalleryCompare(${idx}); switchTab('window');" class="text-[11px] font-bold text-seyhan hover:underline">
+                                    Zaman Penceresinde Kıyasla →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openLightbox(idx) {
+            if (!currentSite || !currentSite.gallery || !currentSite.gallery.length) return;
+            lightboxIndex = (idx + currentSite.gallery.length) % currentSite.gallery.length;
+            updateLightboxContent();
+            document.getElementById('lightbox-modal').classList.remove('hidden');
+        }
+
+        function openActiveCompareLightbox(side) {
+            if (!currentSite || !currentSite.gallery) return;
+            const target = side === 'before' ? activeBeforePhoto : activeAfterPhoto;
+            const idx = currentSite.gallery.findIndex(p => target && p.src === target.src);
+            openLightbox(idx >= 0 ? idx : 0);
+        }
+
+        function stepLightbox(delta) {
+            if (!currentSite || !currentSite.gallery) return;
+            lightboxIndex = (lightboxIndex + delta + currentSite.gallery.length) % currentSite.gallery.length;
+            updateLightboxContent();
+        }
+
+        function updateLightboxContent() {
+            const photo = currentSite.gallery[lightboxIndex];
+            if (!photo) return;
+            document.getElementById('lightbox-tag').textContent = photo.tag;
+            document.getElementById('lightbox-title').textContent = `${currentSite.name} — ${photo.title}`;
+            document.getElementById('lightbox-counter').textContent = `${lightboxIndex + 1} / ${currentSite.gallery.length}`;
+            document.getElementById('lightbox-img').src = photo.src;
+            document.getElementById('lightbox-img').alt = photo.title;
+            document.getElementById('lightbox-caption').textContent = photo.caption;
+        }
+
+        function openSiteModal(siteId) {
+            currentSite = sitesData.find(s => s.id === siteId);
+            if (!currentSite) return;
+            activeSiteId = siteId;
+            renderSiteCards();
+            updateLeafletMarkers();
+
+            const isDone = state.completed.includes(siteId);
+            document.getElementById('modal-title').textContent = `${currentSite.num}. ${currentSite.name}`;
+            document.getElementById('modal-era-badge').textContent = currentSite.era;
+            document.getElementById('modal-coords-badge').textContent = `${currentSite.coords[0].toFixed(4)}°K, ${currentSite.coords[1].toFixed(4)}°D`;
+
+            const statusBadge = document.getElementById('modal-status-badge');
+            statusBadge.textContent = isDone ? 'Mühürlendi ✓' : 'Keşfedilmedi';
+            statusBadge.className = isDone
+                ? 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-gold/25 text-[#7A5B08]'
+                : 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-ink/10 text-ink';
+
+            // Sekme 1: Zaman Penceresi (Gerçek arşiv & günümüz fotoğrafları + SVG otomatik yedek)
+            const defaultBefore = (currentSite.gallery || []).find(p => p.src === currentSite.beforeImg) ||
+                                  (currentSite.gallery || []).find(p => p.side === 'before');
+            const defaultAfter = (currentSite.gallery || []).find(p => p.src === currentSite.afterImg) ||
+                                 (currentSite.gallery || []).find(p => p.side === 'after');
+            if (defaultBefore) applyComparePhoto(defaultBefore);
+            if (defaultAfter) applyComparePhoto(defaultAfter);
+            setSliderPos(50);
+
+            const hsContainer = document.getElementById('ba-hotspots');
+            hsContainer.innerHTML = '';
+            document.getElementById('hotspot-info-box').classList.add('hidden');
+            currentSite.hotspots.forEach((hs, idx) => {
+                const dot = document.createElement('button');
+                dot.className = 'hotspot-dot';
+                dot.style.left = hs.x + '%';
+                dot.style.top = hs.y + '%';
+                dot.textContent = idx + 1;
+                dot.title = hs.title;
+                dot.onclick = (e) => {
+                    e.stopPropagation();
+                    document.getElementById('hotspot-title').textContent = `${idx + 1}. ${hs.title}`;
+                    document.getElementById('hotspot-desc').textContent = hs.desc;
+                    document.getElementById('hotspot-info-box').classList.remove('hidden');
+                };
+                hsContainer.appendChild(dot);
+            });
+
+            // Sekme 2: Arşiv Dosyası & Görsel Galeri
+            document.getElementById('archive-summary').textContent = currentSite.summary;
+            document.getElementById('archive-specs').innerHTML = currentSite.specs.map(sp => `
+                <div class="bg-parchment p-2.5 rounded-lg border border-[#C9B293]">
+                    <div class="text-[10px] uppercase font-bold text-[#6B5440]">${sp.label}</div>
+                    <div class="text-xs font-bold text-ink mt-0.5">${sp.value}</div>
+                </div>
+            `).join('');
+            document.getElementById('archive-past').textContent = currentSite.pastFunc;
+            document.getElementById('archive-present').textContent = currentSite.presentFunc;
+            renderArchiveGallery(currentSite);
+            document.getElementById('archive-timeline').innerHTML = currentSite.timeline.map(t => `
+                <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 border-b border-[#D1BC9E]/60 pb-2 last:border-0">
+                    <span class="text-xs font-bold text-copper sm:w-32 shrink-0">${t.year}</span>
+                    <span class="text-sm text-ink">${t.text}</span>
+                </div>
+            `).join('');
+
+            const noteBox = document.getElementById('archive-research-note');
+            if (currentSite.researchNote) {
+                noteBox.innerHTML = `<i class="fa-solid fa-microscope text-copper mr-1.5"></i> ${currentSite.researchNote}`;
+                noteBox.classList.remove('hidden');
+            } else {
+                noteBox.classList.add('hidden');
+            }
+
+            // Sekme 3: Kaşif Görevi
+            renderQuest(currentSite);
+
+            switchTab('window');
+            document.getElementById('site-modal').classList.remove('hidden');
+        }
+
+        function closeSiteModal() {
+            document.getElementById('site-modal').classList.add('hidden');
+        }
+
+        function switchTab(tabName) {
+            ['window', 'archive', 'quest'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                btn.className = t === tabName
+                    ? 'shrink-0 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl bg-parchment text-copper border-t-2 border-x border-gold transition flex items-center gap-2 whitespace-nowrap'
+                    : 'shrink-0 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl text-[#5E4A39] hover:text-ink transition flex items-center gap-2 whitespace-nowrap';
+            });
+            const bodyEl = document.getElementById('site-modal-body');
+            if (bodyEl) bodyEl.scrollTop = 0;
+        }
+
+        function setSliderPos(percent) {
+            const p = Math.max(5, Math.min(95, percent));
+            document.getElementById('ba-before-layer').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+            document.getElementById('ba-handle').style.left = p + '%';
+        }
+
+        function initBeforeAfter() {
+            const slider = document.getElementById('ba-slider');
+            let dragging = false;
+            const move = (clientX) => {
+                const rect = slider.getBoundingClientRect();
+                setSliderPos(((clientX - rect.left) / rect.width) * 100);
+            };
+            slider.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.hotspot-dot')) return;
+                dragging = true;
+                move(e.clientX);
+            });
+            window.addEventListener('mouseup', () => dragging = false);
+            window.addEventListener('mousemove', (e) => { if (dragging) move(e.clientX); });
+            slider.addEventListener('touchstart', (e) => {
+                if (e.target.closest('.hotspot-dot')) return;
+                dragging = true;
+                move(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchend', () => dragging = false);
+            window.addEventListener('touchmove', (e) => { if (dragging) move(e.touches[0].clientX); }, { passive: true });
+        }
+
+        /* -------------------------------------------------------
+           7. 5 FARKLI KAŞİF GÖREVİ MEKANİĞİ + İPUCU SİSTEMİ
+        -------------------------------------------------------- */
+        function completeCurrentQuest() {
+            let newlyCompleted = false;
+            if (!state.completed.includes(currentSite.id)) {
+                state.completed.push(currentSite.id);
+                state.kp += 100;
+                newlyCompleted = true;
+                saveState();
+                updateUI();
+            }
+
+            // Modal durum rozetini anında güncelle
+            const statusBadge = document.getElementById('modal-status-badge');
+            statusBadge.textContent = 'Mühürlendi ✓';
+            statusBadge.className = 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-gold/25 text-[#7A5B08]';
+
+            if (newlyCompleted) triggerConfetti();
+
+            if (state.completed.length === sitesData.length) {
+                showToast('Tebrikler! 5/5 mührü tamamladınız. "Adana Kent Tarihçisi" sertifikanız açıldı!');
+            } else {
+                showToast(`Tebrikler! ${currentSite.name} balmumu mührü pasaportunuza basıldı (+100 KP).`);
+            }
+            renderQuest(currentSite, true);
+        }
+
+        function goToNextLandmark() {
+            const idx = sitesData.findIndex(s => s.id === currentSite.id);
+            const nextSite = sitesData[(idx + 1) % sitesData.length];
+            openSiteModal(nextSite.id);
+        }
+
+        function toggleQuestHint() {
+            const box = document.getElementById('quest-hint-box');
+            if (box) box.classList.toggle('hidden');
+        }
+
+        function renderQuest(site, justCompleted = false) {
+            const container = document.getElementById('quest-container');
+            const isDone = state.completed.includes(site.id);
+
+            if (isDone) {
+                const allDone = state.completed.length === sitesData.length;
+                container.innerHTML = `
+                    <div class="archive-panel rounded-2xl p-6 text-center space-y-3 border-2 border-gold">
+                        <div class="inline-flex flex-col items-center justify-center w-28 h-28 rounded-full border-4 border-double border-gold bg-copper/15 text-copper ${justCompleted ? 'stamp-animate' : ''}">
+                            <i class="fa-solid fa-stamp text-3xl mb-1 text-gold"></i>
+                            <span class="font-serifHeading text-[10px] font-bold tracking-widest uppercase">MÜHÜRLENDİ</span>
+                        </div>
+                        <h3 class="font-serifHeading text-xl font-bold text-ink">${site.name} Görevi Tamamlandı!</h3>
+                        <p class="text-sm text-[#4D3C2E]">Bu durağın arşiv mührünü ve <strong>+100 Kültür Puanını</strong> kazandınız.</p>
+                        <div class="flex flex-wrap justify-center gap-2 pt-2">
+                            ${allDone
+                                ? `<button onclick="closeSiteModal(); openPassportModal();" class="px-5 py-2.5 rounded-lg bg-gold hover:bg-[#A6811C] text-white text-sm font-bold transition shadow-sm"><i class="fa-solid fa-certificate mr-1.5"></i> Sertifikamı Al</button>`
+                                : `<button onclick="goToNextLandmark()" class="px-5 py-2.5 rounded-lg bg-copper hover:bg-[#70360E] text-white text-sm font-bold transition">Sonraki Durağa Geç →</button>`
+                            }
+                            <button onclick="closeSiteModal()" class="px-5 py-2.5 rounded-lg bg-seyhan hover:bg-[#164556] text-white text-sm font-bold transition">
+                                Haritaya Dön
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="font-serifHeading text-lg font-bold text-copper">${site.questTitle}</h3>
+                        <p class="text-sm text-[#4D3C2E]">${site.questDesc}</p>
+                    </div>
+                    <button onclick="toggleQuestHint()" class="px-3 py-1.5 rounded-lg bg-parchment border border-[#C9B293] text-xs font-bold text-seyhan hover:bg-seyhan hover:text-white transition shrink-0">
+                        <i class="fa-solid fa-lightbulb mr-1"></i> Arşiv İpucu
+                    </button>
+                </div>
+                <div id="quest-hint-box" class="hidden mb-3 px-3.5 py-2.5 rounded-xl bg-seyhan/10 border border-seyhan/30 text-xs text-ink">
+                    <i class="fa-solid fa-magnifying-glass text-seyhan mr-1.5"></i> ${site.questHint}
+                </div>
+            `;
+
+            // 1. EŞLEŞTİRME (Adana Garı)
+            if (site.questType === 'match') {
+                const shuffledRight = shuffleArray(site.questData);
+                html += `<div class="space-y-2.5">`;
+                site.questData.forEach((item, idx) => {
+                    html += `
+                        <div class="archive-panel rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-ink">${item.left}</span>
+                            <select id="match-sel-${idx}" class="px-3 py-2 rounded-lg bg-parchment border border-[#C9B293] text-xs sm:text-sm text-ink sm:w-2/3">
+                                <option value="">-- Doğru açıklamayı seçin --</option>
+                                ${shuffledRight.map(r => `<option value="${r.right}">${r.right}</option>`).join('')}
+                            </select>
+                        </div>
+                    `;
+                });
+                html += `</div><button onclick="checkMatchQuest()" class="mt-4 px-6 py-2.5 rounded-lg bg-copper hover:bg-[#70360E] text-white text-sm font-bold transition">Eşleştirmeyi Kontrol Et</button>`;
+            }
+            // 2. KRONOLOJİ SIRALAMA (Taşköprü)
+            else if (site.questType === 'order') {
+                window.orderItems = shuffleArray(site.questData, true);
+                html += `<div id="order-list" class="space-y-2"></div>
+                    <button onclick="checkOrderQuest()" class="mt-4 px-6 py-2.5 rounded-lg bg-copper hover:bg-[#70360E] text-white text-sm font-bold transition">Sıralamayı Kontrol Et</button>`;
+                container.innerHTML = html;
+                renderOrderList();
+                return;
+            }
+            // 3. ANALİTİK TEST (Büyük Saat)
+            else if (site.questType === 'quiz') {
+                html += `<div class="space-y-3.5">`;
+                site.questData.forEach((qObj, qIdx) => {
+                    html += `
+                        <div class="archive-panel rounded-xl p-4">
+                            <p class="font-bold text-sm text-ink mb-2">${qIdx + 1}. ${qObj.q}</p>
+                            <div class="space-y-1.5">
+                                ${qObj.options.map((opt, oIdx) => `
+                                    <label class="flex items-center gap-2 text-xs sm:text-sm cursor-pointer p-1.5 rounded hover:bg-parchment">
+                                        <input type="radio" name="quiz-q-${qIdx}" value="${oIdx}" class="accent-copper">
+                                        <span>${opt}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div><button onclick="checkQuizQuest()" class="mt-4 px-6 py-2.5 rounded-lg bg-copper hover:bg-[#70360E] text-white text-sm font-bold transition">Cevapları Doğrula</button>`;
+            }
+            // 4. MİMARİ KATMAN İNŞASI (Yağ Camii)
+            else if (site.questType === 'layers') {
+                window.layerStep = 1;
+                const shuffled = shuffleArray(site.questData, true);
+                html += `
+                    <div class="text-xs font-bold text-seyhan mb-2">Sıradaki Aşama: <span id="layer-indicator">1. Katmanı Seçin</span></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${shuffled.map(l => `
+                            <button onclick="pickLayer(this, ${l.step})" class="archive-panel rounded-xl p-4 text-left text-sm font-semibold text-ink hover:border-copper transition">
+                                <i class="fa-solid fa-layer-group text-gold mr-2"></i> ${l.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            // 5. GEÇMİŞ vs GÜNÜMÜZ SINIFLANDIRMA (Ramazanoğlu Konağı)
+            else if (site.questType === 'sort') {
+                html += `<div class="space-y-2.5">`;
+                site.questData.forEach((item, idx) => {
+                    html += `
+                        <div class="archive-panel rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span class="text-sm font-semibold text-ink">${item.text}</span>
+                            <select id="sort-sel-${idx}" class="px-3 py-2 rounded-lg bg-parchment border border-[#C9B293] text-xs sm:text-sm text-ink sm:w-56 shrink-0">
+                                <option value="">-- Dönem Seçin --</option>
+                                <option value="past">Geçmiş İşlev / Tarihî Konuk</option>
+                                <option value="present">Günümüz İşlevi</option>
+                            </select>
+                        </div>
+                    `;
+                });
+                html += `</div><button onclick="checkSortQuest()" class="mt-4 px-6 py-2.5 rounded-lg bg-copper hover:bg-[#70360E] text-white text-sm font-bold transition">Sınıflandırmayı Kontrol Et</button>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function checkMatchQuest() {
+            const ok = currentSite.questData.every((item, idx) => document.getElementById(`match-sel-${idx}`).value === item.right);
+            if (ok) completeCurrentQuest();
+            else showToast('Bazı eşleştirmeler hatalı, Arşiv Dosyasına göz atıp tekrar deneyin.', true);
+        }
+
+        function renderOrderList() {
+            document.getElementById('order-list').innerHTML = window.orderItems.map((item, idx) => `
+                <div class="archive-panel rounded-xl p-3 flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-medium text-ink"><strong>${idx + 1}.</strong> ${item.text}</span>
+                    <div class="flex gap-1 shrink-0">
+                        <button onclick="moveOrder(${idx}, -1)" class="w-7 h-7 rounded bg-parchment border border-[#C9B293] hover:bg-gold hover:text-white text-xs" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>▲</button>
+                        <button onclick="moveOrder(${idx}, 1)" class="w-7 h-7 rounded bg-parchment border border-[#C9B293] hover:bg-gold hover:text-white text-xs" ${idx === window.orderItems.length - 1 ? 'disabled style="opacity:0.4"' : ''}>▼</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function moveOrder(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= window.orderItems.length) return;
+            [window.orderItems[idx], window.orderItems[target]] = [window.orderItems[target], window.orderItems[idx]];
+            renderOrderList();
+        }
+
+        function checkOrderQuest() {
+            const ok = window.orderItems.every((item, idx) => item.id === idx + 1);
+            if (ok) completeCurrentQuest();
+            else showToast('Kronolojik sıralama henüz doğru değil. Eskiden yeniye sıralayın.', true);
+        }
+
+        function checkQuizQuest() {
+            const ok = currentSite.questData.every((qObj, qIdx) => {
+                const checked = document.querySelector(`input[name="quiz-q-${qIdx}"]:checked`);
+                return checked && parseInt(checked.value) === qObj.answer;
+            });
+            if (ok) completeCurrentQuest();
+            else showToast('Tüm soruları doğru yanıtlamalısınız.', true);
+        }
+
+        function pickLayer(btn, step) {
+            if (step === window.layerStep) {
+                btn.disabled = true;
+                btn.classList.add('bg-gold/25', 'border-gold', 'opacity-75');
+                window.layerStep++;
+                if (window.layerStep > 4) completeCurrentQuest();
+                else document.getElementById('layer-indicator').textContent = `${window.layerStep}. Katmanı Seçin`;
+            } else {
+                showToast('Bu katman sıradaki tarihsel aşama değil, tekrar deneyin.', true);
+            }
+        }
+
+        function checkSortQuest() {
+            const ok = currentSite.questData.every((item, idx) => document.getElementById(`sort-sel-${idx}`).value === item.cat);
+            if (ok) completeCurrentQuest();
+            else showToast('Bazı kartların dönemi hatalı, tekrar kontrol edin.', true);
+        }
+
+        /* -------------------------------------------------------
+           8. ORTAK TARİH ŞERİDİ, PASAPORT, CANVAS SERTİFİKA VE MODALLAR
+        -------------------------------------------------------- */
+        function openTimelineModal() {
+            const sorted = [...sitesData].sort((a, b) => a.sortYear - b.sortYear);
+            const listEl = document.getElementById('master-timeline-list');
+            listEl.innerHTML = sorted.map(site => {
+                const isDone = state.completed.includes(site.id);
+                return `
+                    <div class="relative archive-panel rounded-xl p-4 hover:border-copper transition">
+                        <span class="absolute -left-[29px] top-5 w-4 h-4 rounded-full border-2 border-parchment ${isDone ? 'bg-gold' : 'bg-copper'}"></span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-bold uppercase tracking-wider text-copper">${site.era}</span>
+                            <button onclick="closeModal('timeline-modal'); openSiteModal('${site.id}')" class="text-xs font-bold text-seyhan hover:underline">
+                                Yapıyı İncele →
+                            </button>
+                        </div>
+                        <h4 class="font-serifHeading font-bold text-base text-ink">${site.name}</h4>
+                        <p class="text-xs sm:text-sm text-[#4D3C2E] mt-1">${site.summary}</p>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('timeline-modal').classList.remove('hidden');
+        }
+
+        function openPassportModal() {
+            document.getElementById('explorer-name-input').value = state.studentName || '';
+            document.getElementById('passport-stamps-grid').innerHTML = sitesData.map(s => {
+                const isDone = state.completed.includes(s.id);
+                return `
+                    <button onclick="closeModal('passport-modal'); openSiteModal('${s.id}')" class="rounded-xl p-3 text-center border-2 transition hover:scale-[1.03] ${isDone ? 'border-gold bg-gold/15' : 'border-dashed border-[#C9B293] bg-parchment opacity-65 hover:opacity-100'}">
+                        <i class="fa-solid ${isDone ? 'fa-stamp text-gold' : 'fa-lock text-[#8C7A63]'} text-2xl mb-1"></i>
+                        <div class="text-[11px] font-bold text-ink leading-tight">${s.name}</div>
+                    </button>
+                `;
+            }).join('');
+
+            const count = state.completed.length;
+            const dlBtn = document.getElementById('btn-download-cert');
+            if (count === 5) {
+                document.getElementById('cert-status-msg').textContent = 'Tebrikler! 5/5 mührü tamamladınız. "Adana Kent Tarihçisi" sertifikanızı indirebilirsiniz.';
+                dlBtn.disabled = false;
+                dlBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                document.getElementById('cert-status-msg').textContent = `Sertifika kilidini açmak için ${5 - count} mühür daha toplamalısınız (Öğretmen/jüri testi için sağ üstteki "Önizleme İndir" bağlantısını kullanabilirsiniz).`;
+                dlBtn.disabled = true;
+                dlBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
+            renderCertificateCanvas(count < 5);
+            document.getElementById('passport-modal').classList.remove('hidden');
+        }
+
+        function renderCertificateCanvas(isPreview = false) {
+            const nameInput = document.getElementById('explorer-name-input').value.trim() || 'ÖRNEK KAŞİF';
+            const canvas = document.getElementById('cert-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Zemin
+            ctx.fillStyle = '#F6EFE2';
+            ctx.fillRect(0, 0, 1200, 800);
+
+            // Çift arşiv çerçevesi
+            ctx.strokeStyle = '#C59B27';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(32, 32, 1136, 736);
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(48, 48, 1104, 704);
+
+            // Köşe süsleri
+            const corners = [[62, 62], [1138, 62], [62, 738], [1138, 738]];
+            ctx.fillStyle = '#C59B27';
+            corners.forEach(([cx, cy]) => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#8B4513';
+            ctx.font = 'bold 24px Georgia, serif';
+            ctx.fillText('TÜBİTAK KÜLTÜREL MİRAS ARAŞTIRMA PROJESİ', 600, 125);
+
+            ctx.fillStyle = '#2C2119';
+            ctx.font = 'bold 50px Georgia, serif';
+            ctx.fillText('ADANA KÜLTÜR KAŞİFİ SERTİFİKASI', 600, 200);
+
+            // Dekoratif ayırıcı çizgi
+            ctx.strokeStyle = '#C59B27';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(320, 228);
+            ctx.lineTo(880, 228);
+            ctx.stroke();
+
+            ctx.fillStyle = '#5E4A39';
+            ctx.font = 'italic 25px Georgia, serif';
+            ctx.fillText('Adana’nın 1700 yıllık tarihî mirasını başarıyla keşfeden', 600, 285);
+
+            ctx.fillStyle = '#B8860B';
+            ctx.font = 'bold 50px Georgia, serif';
+            ctx.fillText(nameInput.toUpperCase(), 600, 368);
+
+            const displayCount = isPreview ? 5 : state.completed.length;
+            const displayKp = isPreview ? 500 : state.kp;
+            ctx.fillStyle = '#2C2119';
+            ctx.font = 'bold 22px sans-serif';
+            ctx.fillText(`Tamamlanan Durak: ${displayCount}/5 Mühür   •   Kültür Puanı: ${displayKp} KP   •   Rütbe: ${getRank(displayCount)}`, 600, 445);
+
+            // 5 küçük mühür rozeti
+            const badgeX = [240, 420, 600, 780, 960];
+            sitesData.forEach((s, idx) => {
+                const bx = badgeX[idx];
+                const by = 520;
+                const earned = isPreview || state.completed.includes(s.id);
+                ctx.beginPath();
+                ctx.arc(bx, by, 22, 0, Math.PI * 2);
+                ctx.fillStyle = earned ? '#C59B27' : '#D9C8AE';
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText(earned ? '✓' : String(s.num), bx, by + 6);
+
+                ctx.fillStyle = '#4D3C2E';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.fillText(s.name.replace('Adana ', ''), bx, by + 42);
+            });
+
+            // Alt merkez mühür
+            ctx.beginPath();
+            ctx.arc(600, 655, 52, 0, Math.PI * 2);
+            ctx.strokeStyle = '#C59B27';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(600, 655, 44, 0, Math.PI * 2);
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#8B4513';
+            ctx.font = 'bold 15px Georgia, serif';
+            ctx.fillText('ADANA', 600, 650);
+            ctx.fillText('MİRAS MÜHRÜ', 600, 670);
+
+            // Tarih ve seri kodu
+            const today = new Date().toLocaleDateString('tr-TR');
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#6B5440';
+            ctx.font = '16px sans-serif';
+            ctx.fillText(`Düzenleme Tarihi: ${today}`, 90, 710);
+
+            ctx.textAlign = 'right';
+            ctx.fillText(isPreview ? 'ÖNİZLEME BELGESİ' : `Belge No: AKP-${new Date().getFullYear()}-${String(displayKp).padStart(3, '0')}`, 1110, 710);
+        }
+
+        function downloadCertificate(isPreview = false) {
+            const nameInput = document.getElementById('explorer-name-input').value.trim() || (isPreview ? 'ÖRNEK KAŞİF' : '');
+            if (!nameInput) {
+                showToast('Lütfen sertifikada görünecek adınızı ve soyadınızı yazın.', true);
+                return;
+            }
+            renderCertificateCanvas(isPreview);
+            const canvas = document.getElementById('cert-canvas');
+            const link = document.createElement('a');
+            link.download = `Adana_Kultur_Kasifi_${nameInput.replace(/\s+/g, '_')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast(isPreview ? 'Önizleme sertifikası PNG olarak indirildi!' : 'Sertifikanız PNG olarak indirildi!');
+        }
+
+        function openTubitakModal() { document.getElementById('tubitak-modal').classList.remove('hidden'); }
+        function openResetPopover() { document.getElementById('reset-modal').classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function handleBackdropClose(event, modalId) {
+            if (event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        function confirmReset() {
+            state = { completed: [], kp: 0, studentName: '', basemap: state.basemap };
+            saveState();
+            updateUI();
+            closeModal('reset-modal');
+            showToast('Kaşif pasaportu ilerlemesi sıfırlandı.');
+        }
+
+        /* -------------------------------------------------------
+           9. KLAVYE KISAYOLLARI VE BAŞLATMA
+        -------------------------------------------------------- */
+        document.addEventListener('keydown', (e) => {
+            const lbOpen = !document.getElementById('lightbox-modal').classList.contains('hidden');
+            if (e.key === 'Escape') {
+                if (lbOpen) {
+                    closeModal('lightbox-modal');
+                } else {
+                    ['site-modal', 'timeline-modal', 'passport-modal', 'tubitak-modal', 'reset-modal'].forEach(closeModal);
+                }
+            } else if (lbOpen && e.key === 'ArrowRight') {
+                stepLightbox(1);
+            } else if (lbOpen && e.key === 'ArrowLeft') {
+                stepLightbox(-1);
+            }
+        });
+
+        window.onload = function() {
+            loadState();
+            initLeafletMap();
+            initBeforeAfter();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
