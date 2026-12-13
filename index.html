@@ -550,8 +550,9 @@
                         <path d="M0,135 Q130,130 225,135 Q360,140 560,75" fill="none" stroke="#5C4735" stroke-width="3" stroke-dasharray="6,4" opacity="0.6"/>
                         <text x="105" y="122" fill="#5C4735" font-size="10" font-style="italic">1886 Demiryolu Hattı</text>
 
-                        <!-- Kesikli Kültür Yürüyüşü Rotası -->
-                        <path d="M625,295 L495,315 L425,355 L380,305 L225,135" fill="none" stroke="#8B4513" stroke-width="3.5" stroke-dasharray="8,6"/>
+                        <!-- Kesikli Kültür Yürüyüşü Rotası (Adana Garı'ndan başlayan sokak güzergâhı) -->
+                        <path d="M225,135 Q255,215 315,245 Q355,265 380,305 Q395,340 425,355 Q465,345 495,315 Q555,300 625,295" fill="none" stroke="#F6EFE2" stroke-width="6.5" stroke-linecap="round" opacity="0.7"/>
+                        <path d="M225,135 Q255,215 315,245 Q355,265 380,305 Q395,340 425,355 Q465,345 495,315 Q555,300 625,295" fill="none" stroke="#8B4513" stroke-width="3.5" stroke-dasharray="8,6" stroke-linecap="round"/>
 
                         <!-- Pusula Gülü (Sağ Alt) -->
                         <g transform="translate(725, 445)" opacity="0.85">
@@ -1213,11 +1214,11 @@
                 id: 'gar',
                 num: 1,
                 name: 'Adana Garı',
-                subtitle: "Osmanlı'dan Günümüze Demiryolu Mirası",
+                subtitle: "Osmanlı'dan Günümüze Demiryolu Mirası (Başlangıç)",
                 era: '1886 • Osmanlı',
                 eraKey: 'osmanli',
                 sortYear: 1886,
-                coords: [37.0044, 35.3175],
+                coords: [37.0035, 35.3178],
                 svgPos: { x: 225, y: 135 },
                 icon: 'fa-train',
                 thumbImg: 'img/gar-gunumuz.jpg',
@@ -1279,7 +1280,7 @@
             },
             {
                 id: 'taskopru',
-                num: 2,
+                num: 5,
                 name: 'Adana Taşköprü',
                 subtitle: 'Seyhan Nehri Üzerindeki 1700 Yıllık Geçit',
                 era: 'MS 2. yy / 384 • Roma',
@@ -1459,7 +1460,7 @@
             },
             {
                 id: 'yagcamii',
-                num: 4,
+                num: 2,
                 name: 'Adana Yağ Camii',
                 subtitle: 'Mimari Gelişim ve Külliye Kültürü',
                 era: '1501 • Ramazanoğulları',
@@ -1522,7 +1523,7 @@
             },
             {
                 id: 'ramazanoglu',
-                num: 5,
+                num: 4,
                 name: 'Ramazanoğlu Konağı',
                 subtitle: 'Beylikten Kültür Merkezine',
                 era: '1495 • Ramazanoğulları',
@@ -1584,8 +1585,26 @@
             }
         ];
 
-        // Coğrafi yürüyüş sırası (Seyhan Nehri'nden Tarihî Çarşıya ve Adana Garı'na)
-        const ROUTE_ORDER_IDS = ['taskopru', 'ramazanoglu', 'buyuksaat', 'yagcamii', 'gar'];
+        // Adana Garı'ndan (Uğur Mumcu Meydanı) başlayan en verimli yürüyüş sırası:
+        // 1. Adana Garı -> 2. Adana Yağ Camii -> 3. Adana Büyük Saat -> 4. Ramazanoğlu Konağı -> 5. Adana Taşköprü
+        const ROUTE_ORDER_IDS = ['gar', 'yagcamii', 'buyuksaat', 'ramazanoglu', 'taskopru'];
+        sitesData.sort((a, b) => ROUTE_ORDER_IDS.indexOf(a.id) - ROUTE_ORDER_IDS.indexOf(b.id));
+
+        // OpenStreetMap (OSRM yaya profili) ile gerçek cadde ve sokaklardan geçen yürüyüş rotası
+        // Atatürk Cd. -> Çakmak Cd. -> İnönü Cd. -> Kızılay Cd. -> Büyük Saat -> Ulu Cami -> Taşköprü
+        const REAL_WALKING_ROUTE = {
+            totalDistanceM: 3667,
+            totalDurationMin: 49,
+            legs: [
+                { from: 'Adana Garı', to: 'Adana Yağ Camii', distanceM: 2647, durationMin: 35, mid: [36.99554, 35.32477] },
+                { from: 'Adana Yağ Camii', to: 'Adana Büyük Saat', distanceM: 242, durationMin: 3, mid: [36.98469, 35.32853] },
+                { from: 'Adana Büyük Saat', to: 'Ramazanoğlu Konağı', distanceM: 284, durationMin: 4, mid: [36.98507, 35.32994] },
+                { from: 'Ramazanoğlu Konağı', to: 'Adana Taşköprü', distanceM: 493, durationMin: 7, mid: [36.98581, 35.33287] }
+            ],
+            coords: [
+                [37.00303,35.31793],[37.00314,35.31852],[37.00314,35.31867],[37.00312,35.31910],[37.00308,35.31910],[37.00287,35.31907],[37.00283,35.31906],[37.00282,35.31907],[37.00271,35.31922],[37.00267,35.31925],[37.00251,35.31937],[37.00236,35.31943],[37.00218,35.31948],[37.00215,35.31949],[37.00212,35.31950],[37.00092,35.31986],[37.00039,35.32004],[37.00036,35.32005],[37.00033,35.32006],[36.99887,35.32055],[36.99883,35.32056],[36.99880,35.32057],[36.99826,35.32075],[36.99823,35.32076],[36.99818,35.32078],[36.99816,35.32079],[36.99816,35.32082],[36.99820,35.32093],[36.99820,35.32096],[36.99650,35.32152],[36.99654,35.32168],[36.99662,35.32206],[36.99672,35.32254],[36.99673,35.32262],[36.99644,35.32271],[36.99649,35.32297],[36.99646,35.32298],[36.99644,35.32301],[36.99638,35.32311],[36.99636,35.32318],[36.99632,35.32325],[36.99630,35.32329],[36.99627,35.32331],[36.99620,35.32333],[36.99613,35.32334],[36.99612,35.32354],[36.99608,35.32367],[36.99604,35.32377],[36.99605,35.32384],[36.99616,35.32400],[36.99596,35.32427],[36.99603,35.32437],[36.99595,35.32441],[36.99584,35.32446],[36.99587,35.32464],[36.99579,35.32472],[36.99554,35.32477],[36.99488,35.32488],[36.99368,35.32509],[36.99343,35.32513],[36.99319,35.32517],[36.99296,35.32521],[36.99272,35.32525],[36.99272,35.32530],[36.99241,35.32535],[36.99210,35.32540],[36.99207,35.32534],[36.99204,35.32530],[36.99199,35.32528],[36.99194,35.32527],[36.99190,35.32528],[36.99185,35.32531],[36.99182,35.32536],[36.99167,35.32542],[36.99140,35.32556],[36.99120,35.32560],[36.99096,35.32565],[36.99098,35.32576],[36.99073,35.32581],[36.99074,35.32588],[36.99077,35.32622],[36.99074,35.32624],[36.99071,35.32627],[36.99070,35.32632],[36.99070,35.32634],[36.99031,35.32636],[36.99032,35.32653],[36.99032,35.32688],[36.98999,35.32686],[36.98969,35.32684],[36.98964,35.32684],[36.98938,35.32679],[36.98932,35.32678],[36.98926,35.32677],[36.98920,35.32676],[36.98872,35.32667],[36.98833,35.32660],[36.98799,35.32655],[36.98753,35.32655],[36.98714,35.32656],[36.98692,35.32656],[36.98679,35.32656],[36.98643,35.32650],[36.98616,35.32652],[36.98606,35.32655],[36.98580,35.32664],[36.98577,35.32683],[36.98565,35.32708],[36.98533,35.32753],[36.98530,35.32761],[36.98528,35.32768],[36.98527,35.32771],[36.98524,35.32788],[36.98519,35.32786],[36.98493,35.32780],[36.98485,35.32858],[36.98469,35.32853],[36.98447,35.32824],[36.98441,35.32834],[36.98440,35.32857],[36.98441,35.32920],[36.98441,35.32966],[36.98480,35.32963],[36.98508,35.32966],[36.98507,35.32994],[36.98507,35.33015],[36.98555,35.33019],[36.98544,35.33065],[36.98542,35.33099],[36.98544,35.33065],[36.98561,35.33068],[36.98572,35.33107],[36.98574,35.33137],[36.98576,35.33182],[36.98573,35.33216],[36.98578,35.33256],[36.98581,35.33287],[36.98602,35.33298],[36.98583,35.33314],[36.98585,35.33319],[36.98592,35.33337],[36.98596,35.33344],[36.98611,35.33337],[36.98611,35.33342],[36.98626,35.33499]
+            ]
+        };
 
         /* -------------------------------------------------------
            3. DURUM YÖNETİMİ (LOCALSTORAGE) VE YARDIMCILAR
@@ -1802,45 +1821,49 @@
             // Kayıtlı veya varsayılan CARTO altlığını yükle
             setCartoStyle(state.basemap || 'voyager', true);
 
-            // Kesikli Kültür Yürüyüşü Rotası & Mesafe Etiketleri
-            const orderedSites = ROUTE_ORDER_IDS.map(id => sitesData.find(s => s.id === id));
-            const routeCoords = orderedSites.map(s => s.coords);
-
-            L.polyline(routeCoords, {
-                color: '#8B4513',
-                weight: 4,
-                opacity: 0.85,
-                dashArray: '9, 7'
+            // Gerçek Cadde ve Sokakları İzleyen Kültür Yürüyüşü Rotası (Adana Garı -> Taşköprü)
+            L.polyline(REAL_WALKING_ROUTE.coords, {
+                color: '#F6EFE2',
+                weight: 7,
+                opacity: 0.72,
+                lineCap: 'round',
+                lineJoin: 'round',
+                interactive: false
             }).addTo(map);
 
-            // Segment mesafelerini hesapla ve haritaya ekle
-            let totalMeters = 0;
-            for (let i = 0; i < orderedSites.length - 1; i++) {
-                const a = orderedSites[i].coords;
-                const b = orderedSites[i + 1].coords;
-                const dist = haversineMeters(a, b);
-                totalMeters += dist;
+            const streetRouteLine = L.polyline(REAL_WALKING_ROUTE.coords, {
+                color: '#8B4513',
+                weight: 4,
+                opacity: 0.95,
+                dashArray: '10, 7',
+                lineCap: 'round',
+                lineJoin: 'round'
+            }).addTo(map);
 
-                // Yalnızca yeterince uzun segmentlere küçük mesafe etiketi koy (harita kalabalık olmasın)
-                if (dist >= 350) {
-                    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-                    L.marker(mid, {
+            streetRouteLine.bindTooltip(
+                `<strong>Adana Garı'ndan Kültür Yürüyüşü Rotası</strong><br>` +
+                `<span style="font-size:11px">1. Gar → 2. Yağ Camii → 3. Büyük Saat → 4. Ramazanoğlu → 5. Taşköprü</span><br>` +
+                `<span style="font-size:11px; color:#8B4513; font-weight:700">${formatDistance(REAL_WALKING_ROUTE.totalDistanceM)} • ~${REAL_WALKING_ROUTE.totalDurationMin} dk yürüyüş</span>`,
+                { sticky: true }
+            );
+
+            // Gerçek sokak etap mesafelerini ana segmentlere yerleştir (harita kalabalık olmasın diye >= 400 m)
+            REAL_WALKING_ROUTE.legs.forEach(leg => {
+                if (leg.distanceM >= 400) {
+                    L.marker(leg.mid, {
                         interactive: false,
                         icon: L.divIcon({
                             className: '',
-                            html: `<div class="route-dist-badge">${formatDistance(dist)}</div>`,
-                            iconSize: [54, 18],
-                            iconAnchor: [27, 9]
+                            html: `<div class="route-dist-badge">${formatDistance(leg.distanceM)} • ${leg.durationMin} dk</div>`,
+                            iconSize: [96, 18],
+                            iconAnchor: [48, 9]
                         })
                     }).addTo(map);
                 }
-            }
+            });
 
-            // Gerçek sokak kıvrım payı (~1.25x) ile yürüyüş tahmini
-            const walkingMeters = totalMeters * 1.25;
-            const walkingMinutes = Math.round(walkingMeters / 75);
             document.getElementById('route-metrics-text').textContent =
-                `Rota: ~${formatDistance(walkingMeters)} • ~${walkingMinutes} dk yürüyüş`;
+                `Gar'dan Rota: ${formatDistance(REAL_WALKING_ROUTE.totalDistanceM)} • ~${REAL_WALKING_ROUTE.totalDurationMin} dk yürüyüş`;
 
             // 5 Yapı İşaretçisi + Zengin Popup
             sitesData.forEach(site => {
@@ -2151,8 +2174,8 @@
 
         function focusRoute() {
             if (currentMapMode === 'carto' && map) {
-                const bounds = L.latLngBounds(sitesData.map(s => s.coords));
-                map.fitBounds(bounds, { padding: [40, 40] });
+                const bounds = L.latLngBounds(REAL_WALKING_ROUTE.coords);
+                map.fitBounds(bounds, { padding: [36, 36] });
             } else {
                 showToast('Çevrimdışı Parşömen Haritasında tüm rota görünür durumdadır.');
             }
