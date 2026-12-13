@@ -205,12 +205,14 @@
         /* Çevrimdışı SVG Harita İşaretçileri */
         .svg-pin-group {
             cursor: pointer;
-            transition: transform 0.2s ease, opacity 0.2s ease;
-            transform-box: fill-box;
-            transform-origin: center;
+            transition: opacity 0.2s ease;
         }
-        .svg-pin-group:hover {
-            transform: scale(1.14);
+        .svg-pin-inner {
+            transform-origin: 0px 0px;
+            transition: transform 0.2s ease;
+        }
+        .svg-pin-group:hover .svg-pin-inner {
+            transform: scale(1.13);
         }
 
         /* Before-After Karşılaştırma Kaydırıcısı */
@@ -2125,13 +2127,15 @@
 
                 const iconMarkup = landmarkMapIcons[site.id] || '';
                 g.innerHTML = `
-                    ${isSelected ? '<circle r="29" fill="none" stroke="#8B4513" stroke-width="2.5" stroke-dasharray="4,3"/>' : ''}
-                    <circle r="22" fill="${isDone ? '#C59B27' : '#2C2119'}" stroke="#F6EFE2" stroke-width="3"/>
-                    <g transform="translate(-11, -11) scale(0.92)" color="#F6EFE2">${iconMarkup}</g>
-                    <circle cx="16" cy="-16" r="8.5" fill="${isDone ? '#15803D' : '#8B4513'}" stroke="#F6EFE2" stroke-width="1.5"/>
-                    <text x="16" y="-12.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="bold" font-family="sans-serif">${isDone ? '✓' : site.num}</text>
-                    <rect x="-62" y="26" width="124" height="20" rx="4" fill="#F6EFE2" stroke="#8B4513" stroke-width="1" opacity="0.95"/>
-                    <text y="40" text-anchor="middle" fill="#2C2119" font-size="10.5" font-weight="bold" font-family="sans-serif">${site.name}</text>
+                    <g class="svg-pin-inner">
+                        ${isSelected ? '<circle r="29" fill="none" stroke="#8B4513" stroke-width="2.5" stroke-dasharray="4,3"/>' : ''}
+                        <circle r="22" fill="${isDone ? '#C59B27' : '#2C2119'}" stroke="#F6EFE2" stroke-width="3"/>
+                        <g transform="translate(-11, -11) scale(0.92)" color="#F6EFE2">${iconMarkup}</g>
+                        <circle cx="16" cy="-16" r="8.5" fill="${isDone ? '#15803D' : '#8B4513'}" stroke="#F6EFE2" stroke-width="1.5"/>
+                        <text x="16" y="-12.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="bold" font-family="sans-serif">${isDone ? '✓' : site.num}</text>
+                        <rect x="-62" y="26" width="124" height="20" rx="4" fill="#F6EFE2" stroke="#8B4513" stroke-width="1" opacity="0.95"/>
+                        <text y="40" text-anchor="middle" fill="#2C2119" font-size="10.5" font-weight="bold" font-family="sans-serif">${site.name}</text>
+                    </g>
                 `;
 
                 g.addEventListener('click', () => openSiteModal(site.id));
